@@ -69,13 +69,13 @@
         }
         #joystick-zone {
             position: fixed;
-            left: 20px;
-            bottom: 24px;
-            width: 128px;
-            height: 128px;
+            left: clamp(18px, 3.5vw, 38px);
+            bottom: clamp(44px, 7.5vh, 72px);
+            width: clamp(128px, 19vw, 168px);
+            height: clamp(128px, 19vw, 168px);
             border-radius: 9999px;
-            background: rgba(15, 23, 42, 0.32);
-            border: 2px solid rgba(255, 255, 255, 0.45);
+            background: rgba(15, 23, 42, 0.34);
+            border: 2px solid rgba(255, 255, 255, 0.5);
             backdrop-filter: blur(6px);
             touch-action: none;
             z-index: 25;
@@ -84,10 +84,10 @@
             position: absolute;
             left: 50%;
             top: 50%;
-            width: 54px;
-            height: 54px;
-            margin-left: -27px;
-            margin-top: -27px;
+            width: clamp(54px, 8vw, 72px);
+            height: clamp(54px, 8vw, 72px);
+            margin-left: calc(clamp(54px, 8vw, 72px) * -0.5);
+            margin-top: calc(clamp(54px, 8vw, 72px) * -0.5);
             border-radius: 9999px;
             background: linear-gradient(145deg, #ffffff, #cbd5e1);
             border: 2px solid rgba(15, 23, 42, 0.25);
@@ -97,33 +97,41 @@
         }
         #touch-actions {
             position: fixed;
-            right: 20px;
-            bottom: 24px;
-            display: grid;
-            grid-template-columns: repeat(2, 72px);
-            gap: 10px;
+            right: clamp(20px, 4vw, 44px);
+            bottom: clamp(46px, 8vh, 76px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
             z-index: 25;
             touch-action: none;
         }
-        .action-btn {
-            height: 58px;
-            border-radius: 18px;
-            font-weight: 800;
-            font-size: 12px;
-            letter-spacing: 0.04em;
+        #btn-item-use {
+            width: clamp(78px, 11.5vw, 108px);
+            height: clamp(78px, 11.5vw, 108px);
+            border-radius: 9999px;
+            font-weight: 900;
+            font-size: clamp(30px, 4.4vw, 44px);
+            line-height: 1;
             color: #ffffff;
-            border: 2px solid rgba(255, 255, 255, 0.45);
-            box-shadow: 0 10px 20px -6px rgba(15, 23, 42, 0.45);
+            background: rgba(15, 23, 42, 0.36);
+            border: 2.5px solid rgba(255, 255, 255, 0.55);
+            box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(6px);
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
             cursor: pointer;
-            transition: transform 0.08s ease, filter 0.12s ease;
+            transition: transform 0.08s ease, filter 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
         }
-        .action-btn:active,
-        .action-btn.pressed {
-            transform: scale(0.94);
+        #btn-item-use.has-item {
+            background: linear-gradient(145deg, #f59e0b, #ea580c);
+            border-color: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 14px 28px -6px rgba(234, 88, 12, 0.6);
+        }
+        #btn-item-use:active,
+        #btn-item-use.pressed {
+            transform: scale(0.92);
             filter: brightness(1.12);
         }
     </style>
@@ -323,15 +331,7 @@
             </div>
 
             <div id="touch-actions" class="interactive">
-                <button id="btn-item-use" type="button" class="action-btn col-span-2 bg-gradient-to-r from-amber-500 to-orange-600">
-                    🎁 ITEM
-                </button>
-                <button id="btn-brake" type="button" class="action-btn bg-rose-600/90">
-                    PHANH
-                </button>
-                <button id="btn-gas" type="button" class="action-btn bg-emerald-600/90">
-                    GA
-                </button>
+                <button id="btn-item-use" type="button" aria-label="Item"></button>
             </div>
         </div>
 
@@ -412,9 +412,9 @@
         };
 
         const LUCKY_ITEMS = [
-            { id: 'mushroom', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 84, shockRadius: 0 },
-            { id: 'turbo_burst', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 90, shockRadius: 0 },
-            { id: 'shockwave', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 74, shockRadius: 18 }
+            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 84, shockRadius: 0 },
+            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 90, shockRadius: 0 },
+            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 74, shockRadius: 18 }
         ];
 
         let gameState = 'MENU';
@@ -1407,12 +1407,16 @@
 
         function updateItemHud() {
             const itemEl = document.getElementById('hud-item-name');
-            if (!itemEl) return;
+            const itemBtn = document.getElementById('btn-item-use');
             const local = racers.find(r => r.isLocal);
-            if (!local || !local.heldItem) {
-                itemEl.textContent = 'Chưa có (Chạm khối ?)';
-            } else {
-                itemEl.textContent = local.heldItem.label;
+            const hasItem = Boolean(local && local.heldItem);
+
+            if (itemEl) {
+                itemEl.textContent = hasItem ? local.heldItem.label : 'Chưa có (Chạm khối ?)';
+            }
+            if (itemBtn) {
+                itemBtn.classList.toggle('has-item', hasItem);
+                itemBtn.textContent = hasItem ? (local.heldItem.emoji || '') : '';
             }
         }
 
@@ -2005,10 +2009,19 @@
                 const triggerItem = (ev) => {
                     ev.preventDefault();
                     ev.stopPropagation();
+                    itemBtn.classList.add('pressed');
                     useLocalItem();
                 };
+                const releaseItem = (ev) => {
+                    ev.preventDefault();
+                    itemBtn.classList.remove('pressed');
+                };
                 itemBtn.addEventListener('touchstart', triggerItem, { passive: false });
+                itemBtn.addEventListener('touchend', releaseItem, { passive: false });
+                itemBtn.addEventListener('touchcancel', releaseItem, { passive: false });
                 itemBtn.addEventListener('click', triggerItem);
+                itemBtn.addEventListener('mouseup', releaseItem);
+                itemBtn.addEventListener('mouseleave', releaseItem);
             }
 
             const zone = document.getElementById('joystick-zone');
@@ -2016,9 +2029,15 @@
             if (zone && knob) {
                 let activeTouchId = null;
                 let draggingMouse = false;
-                const maxRadius = 38;
+
+                const getMaxRadius = () => {
+                    const rect = zone.getBoundingClientRect();
+                    const knobRect = knob.getBoundingClientRect();
+                    return Math.max(24, (rect.width - knobRect.width) * 0.44);
+                };
 
                 const updateKnob = (clientX, clientY) => {
+                    const maxRadius = getMaxRadius();
                     const rect = zone.getBoundingClientRect();
                     const cx = rect.left + rect.width * 0.5;
                     const cy = rect.top + rect.height * 0.5;
