@@ -1730,35 +1730,38 @@
                     const roadSurfaceY = rampInfo.isAirGap ? groundFloorY : Math.max(groundFloorY, sampleNow.pt.y + 0.08);
 
                     if (racer.grounded) {
+                        // Chỉ phóng lên không trung ở mép dốc phóng (isLaunchLip) hoặc khi đi qua khoảng hở vượt sông (isAirGap),
+                        // tránh kích hoạt sớm khi xe đang bám mặt dốc đi lên gây cảm giác bay xuyên dốc.
                         const shouldLaunch =
-                            (rampInfo.elev > 2.0 && racer.speed > 10 && slopeY > 0.04) ||
-                            (rampInfo.isLaunchLip && racer.speed > 8) ||
+                            (rampInfo.isLaunchLip && racer.speed > 10) ||
                             (rampInfo.isAirGap && racer.speed > 5);
 
                         if (shouldLaunch) {
                             racer.grounded = false;
-                            const launchVy = Math.min(9.5, Math.max(6.2, racer.speed * 0.12 + Math.max(0, slopeY) * 6.5));
+                            const launchVy = Math.min(9.2, Math.max(6.0, racer.speed * 0.115 + Math.max(0, slopeY) * 5.0));
                             racer.vy = launchVy;
-                            racer.pos.y = Math.max(racer.pos.y + 0.35, roadSurfaceY + 0.35);
-                            racer.speed = Math.min(activeMaxSpeed * 1.1, Math.max(racer.speed * 1.06, 36));
+                            racer.pos.y = Math.max(racer.pos.y + 0.25, roadSurfaceY + 0.25);
+                            racer.speed = Math.min(activeMaxSpeed * 1.08, Math.max(racer.speed * 1.04, 34));
                         } else {
-                            const snapRate = Math.min(1, dt * 30);
+                            // Bám mặt dốc mượt mà khi đang lên dốc
+                            const snapRate = Math.min(1, dt * 36);
                             racer.pos.y += (roadSurfaceY - racer.pos.y) * snapRate;
                             racer.vy = 0;
                         }
                     }
 
                     if (!racer.grounded) {
-                        racer.vy -= 12.0 * dt;
+                        racer.vy -= 12.5 * dt;
                         racer.pos.y += racer.vy * dt;
 
-                        const maxAirY = groundFloorY + 13.0;
+                        const maxAirY = groundFloorY + 12.5;
                         if (racer.pos.y > maxAirY) {
                             racer.pos.y = maxAirY;
                             if (racer.vy > 0) racer.vy *= 0.35;
                         }
 
-                        if (!rampInfo.isAirGap && racer.pos.y <= roadSurfaceY && racer.vy < 0) {
+                        // Nếu đang ở trên mặt dốc (không phải khoảng hở) và xe chạm/thấp hơn mặt dốc thì bám ngay lên mặt dốc
+                        if (!rampInfo.isAirGap && racer.pos.y <= roadSurfaceY + 0.15 && racer.vy <= 0) {
                             racer.pos.y = roadSurfaceY;
                             racer.vy = 0;
                             racer.grounded = true;
