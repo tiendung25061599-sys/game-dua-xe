@@ -296,7 +296,7 @@
                     <div class="h-7 w-px bg-white/15"></div>
                     <div>
                         <div class="text-[10px] font-bold uppercase text-slate-300">Vòng</div>
-                        <div id="hud-lap" class="text-xl font-black text-sky-300">1/3</div>
+                        <div id="hud-lap" class="text-xl font-black text-sky-300">1/5</div>
                     </div>
                 </div>
 
@@ -355,7 +355,7 @@
 
     <script>
         const ROAD_WIDTH = 24;
-        const TOTAL_LAPS = 3;
+        const TOTAL_LAPS = 5;
 
         const MAPS_CONFIG = {
             river_jump: {
@@ -367,21 +367,24 @@
                 roadColor: 0xdbeafe,
                 hasRiver: true,
                 ramps45: [
-                    { t: 0.22, span: 0.055, height: 11.5 },
-                    { t: 0.56, span: 0.055, height: 12.5 },
-                    { t: 0.82, span: 0.055, height: 11.0 }
+                    { t: 0.16, span: 0.036, height: 11.5 },
+                    { t: 0.42, span: 0.036, height: 12.5 },
+                    { t: 0.68, span: 0.036, height: 12.0 },
+                    { t: 0.88, span: 0.036, height: 11.0 }
                 ],
                 points: [
                     [0, 0.05, 0],
-                    [0, 0.05, -90],
-                    [55, 0.05, -155],
-                    [135, 0.05, -165],
-                    [205, 0.05, -105],
-                    [225, 0.05, -10],
-                    [165, 0.05, 75],
-                    [95, 0.05, 145],
-                    [10, 0.05, 165],
-                    [-42, 0.05, 82]
+                    [0, 0.05, -145],
+                    [85, 0.05, -260],
+                    [215, 0.05, -285],
+                    [345, 0.05, -210],
+                    [395, 0.05, -75],
+                    [330, 0.05, 55],
+                    [380, 0.05, 195],
+                    [275, 0.05, 305],
+                    [135, 0.05, 290],
+                    [20, 0.05, 235],
+                    [-75, 0.05, 130]
                 ]
             },
             sky_ramps: {
@@ -393,20 +396,23 @@
                 roadColor: 0xf1f5f9,
                 hasRiver: true,
                 ramps45: [
-                    { t: 0.16, span: 0.052, height: 12.0 },
-                    { t: 0.44, span: 0.052, height: 13.0 },
-                    { t: 0.72, span: 0.052, height: 12.5 }
+                    { t: 0.14, span: 0.035, height: 12.0 },
+                    { t: 0.38, span: 0.035, height: 13.0 },
+                    { t: 0.63, span: 0.035, height: 12.5 },
+                    { t: 0.85, span: 0.035, height: 12.0 }
                 ],
                 points: [
                     [0, 0.05, 0],
-                    [0, 0.05, -95],
-                    [75, 0.05, -170],
-                    [175, 0.05, -145],
-                    [225, 0.05, -45],
-                    [185, 0.05, 65],
-                    [105, 0.05, 160],
-                    [15, 0.05, 175],
-                    [-45, 0.05, 88]
+                    [0, 0.05, -155],
+                    [115, 0.05, -280],
+                    [275, 0.05, -255],
+                    [385, 0.05, -125],
+                    [340, 0.05, 35],
+                    [390, 0.05, 180],
+                    [265, 0.05, 310],
+                    [115, 0.05, 320],
+                    [-15, 0.05, 240],
+                    [-80, 0.05, 125]
                 ]
             }
         };
@@ -912,7 +918,7 @@
             const controlPoints = cfg.points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
             trackCurve = new THREE.CatmullRomCurve3(controlPoints, true, 'catmullrom', 0.5);
 
-            const sampleCount = 340;
+            const sampleCount = 520;
             trackSamples = [];
             for (let i = 0; i <= sampleCount; i++) {
                 const t = i / sampleCount;
@@ -1168,7 +1174,7 @@
                 wireframe: true
             });
 
-            const tPositions = [0.08, 0.20, 0.34, 0.48, 0.62, 0.76, 0.89];
+            const tPositions = [0.06, 0.14, 0.24, 0.34, 0.45, 0.55, 0.65, 0.75, 0.84, 0.93];
             const laneShifts = [-6.6, 0, 6.6];
 
             tPositions.forEach((tVal, rowIdx) => {
@@ -1734,8 +1740,6 @@
                     const roadSurfaceY = rampInfo.isAirGap ? groundFloorY : Math.max(groundFloorY, sampleNow.pt.y + 0.08);
 
                     if (racer.grounded) {
-                        // Chỉ phóng lên không trung ở mép dốc phóng (isLaunchLip) hoặc khi đi qua khoảng hở vượt sông (isAirGap),
-                        // tránh kích hoạt sớm khi xe đang bám mặt dốc đi lên gây cảm giác bay xuyên dốc.
                         const shouldLaunch =
                             (rampInfo.isLaunchLip && racer.speed > 10) ||
                             (rampInfo.isAirGap && racer.speed > 5);
@@ -1747,7 +1751,6 @@
                             racer.pos.y = Math.max(racer.pos.y + 0.25, roadSurfaceY + 0.25);
                             racer.speed = Math.min(activeMaxSpeed * 1.08, Math.max(racer.speed * 1.04, 34));
                         } else {
-                            // Bám mặt dốc mượt mà khi đang lên dốc
                             const snapRate = Math.min(1, dt * 36);
                             racer.pos.y += (roadSurfaceY - racer.pos.y) * snapRate;
                             racer.vy = 0;
@@ -1764,7 +1767,6 @@
                             if (racer.vy > 0) racer.vy *= 0.35;
                         }
 
-                        // Nếu đang ở trên mặt dốc (không phải khoảng hở) và xe chạm/thấp hơn mặt dốc thì bám ngay lên mặt dốc
                         if (!rampInfo.isAirGap && racer.pos.y <= roadSurfaceY + 0.15 && racer.vy <= 0) {
                             racer.pos.y = roadSurfaceY;
                             racer.vy = 0;
