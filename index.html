@@ -357,6 +357,56 @@
         const ROAD_WIDTH = 24;
         const TOTAL_LAPS = 5;
 
+        let gameState = 'MENU';
+        let currentMode = 'BOT';
+        let currentMapId = 'river_jump';
+        let raceStartTime = 0;
+        let countdownRemaining = 0;
+        let lastCountdownInt = 4;
+
+        const playerProfile = {
+            id: 'local-' + Math.random().toString(36).slice(2, 7),
+            name: 'Tay Đua 1',
+            color: '#ef4444'
+        };
+
+        const inputState = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            joyX: 0,
+            joyY: 0
+        };
+
+        let scene = null;
+        let camera = null;
+        let renderer = null;
+        let worldGroup = null;
+        let riverMesh = null;
+        let trackCurve = null;
+        let trackSamples = [];
+        let luckyBlocks = [];
+        let racers = [];
+        let activeEffects = [];
+        let activeProjectiles = [];
+        let cameraShakeTimer = 0;
+        let cameraShakeIntensity = 0;
+        let lastFrameTime = performance.now();
+        let toastTimer = null;
+        let smoothCamY = 6.2;
+
+        function showToast(msg, duration = 2200) {
+            const el = document.getElementById('toast-banner');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden-screen');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('hidden-screen');
+            }, duration);
+        }
+
         const MAPS_CONFIG = {
             river_jump: {
                 id: 'river_jump',
@@ -418,58 +468,21 @@
         };
 
         const LUCKY_ITEMS = [
-            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 84, shockRadius: 0 },
-            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 90, shockRadius: 0 },
-            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 74, shockRadius: 18 }
+            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', weight: 30, boostTime: 1.8, boostSpeed: 92, shockRadius: 0 },
+            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', weight: 25, boostTime: 2.3, boostSpeed: 98, shockRadius: 0 },
+            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', weight: 23, boostTime: 1.2, boostSpeed: 82, shockRadius: 18 },
+            { id: 'bomb', emoji: '💣', label: '💣 Bom Ném Phía Trước', weight: 11, type: 'projectile', projKind: 'bomb', range: 48, blastRadius: 11, spinTime: 1.0 },
+            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Bẫy Đường', weight: 11, type: 'projectile', projKind: 'banana', range: 16, blastRadius: 3.2, spinTime: 1.0, lifeTime: 28 }
         ];
 
-        let gameState = 'MENU';
-        let currentMode = 'BOT';
-        let currentMapId = 'river_jump';
-        let raceStartTime = 0;
-        let countdownRemaining = 0;
-        let lastCountdownInt = 4;
-
-        const playerProfile = {
-            id: 'local-' + Math.random().toString(36).slice(2, 7),
-            name: 'Tay Đua 1',
-            color: '#ef4444'
-        };
-
-        const inputState = {
-            up: false,
-            down: false,
-            left: false,
-            right: false,
-            joyX: 0,
-            joyY: 0
-        };
-
-        let scene = null;
-        let camera = null;
-        let renderer = null;
-        let worldGroup = null;
-        let riverMesh = null;
-        let trackCurve = null;
-        let trackSamples = [];
-        let luckyBlocks = [];
-        let racers = [];
-        let activeEffects = [];
-        let cameraShakeTimer = 0;
-        let cameraShakeIntensity = 0;
-        let lastFrameTime = performance.now();
-        let toastTimer = null;
-        let smoothCamY = 6.2;
-
-        function showToast(msg, duration = 2200) {
-            const el = document.getElementById('toast-banner');
-            if (!el) return;
-            el.textContent = msg;
-            el.classList.remove('hidden-screen');
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                el.classList.add('hidden-screen');
-            }, duration);
+        function pickWeightedLuckyItem() {
+            const totalWeight = LUCKY_ITEMS.reduce((sum, item) => sum + (item.weight || 1), 0);
+            let roll = Math.random() * totalWeight;
+            for (let i = 0; i < LUCKY_ITEMS.length; i++) {
+                roll -= (LUCKY_ITEMS[i].weight || 1);
+                if (roll <= 0) return LUCKY_ITEMS[i];
+            }
+            return LUCKY_ITEMS[0];
         }
 
         function setScreen(screenName) {
@@ -1447,6 +1460,7 @@
         function startRaceSession(list, mode) {
             currentMode = mode || 'BOT';
             clearRacers();
+            clearProjectiles();
             buildLuckyBlocks();
 
             const startSample = getTrackSampleAtT(0);
@@ -1481,7 +1495,7 @@
                     speed: 0,
                     vy: 0,
                     grounded: true,
-                    maxSpeed: isBot ? 55 + Math.random() * 6 : 60,
+                    maxSpeed: isBot ? 62 + Math.random() * 6 : 68,
                     boostTimer: 0,
                     boostSpeed: 0,
                     heldItem: null,
@@ -1490,6 +1504,7 @@
                     progress: 0,
                     finished: false,
                     finishTime: null,
+                    stunTimer: 0,
                     spinOutTimer: 0,
                     squashTimer: 0,
                     driftCharge: 0,
@@ -1525,6 +1540,266 @@
             }
         }
 
+        function clearProjectiles() {
+            if (scene && activeProjectiles.length > 0) {
+                activeProjectiles.forEach(p => {
+                    if (p.mesh) scene.remove(p.mesh);
+                });
+            }
+            activeProjectiles = [];
+        }
+
+        function findForwardTargetInRange(thrower, maxRange) {
+            const forward = new THREE.Vector3(Math.sin(thrower.yaw), 0, Math.cos(thrower.yaw)).normalize();
+            let bestTarget = null;
+            let bestScore = Infinity;
+
+            racers.forEach(other => {
+                if (other === thrower) return;
+                const toOther = other.pos.clone().sub(thrower.pos);
+                const flatDist = Math.hypot(toOther.x, toOther.z);
+                if (flatDist > maxRange || flatDist < 1.0) return;
+
+                const dirNorm = new THREE.Vector3(toOther.x, 0, toOther.z).normalize();
+                const dot = forward.dot(dirNorm);
+                if (dot > 0.35) {
+                    const score = flatDist * (1.35 - dot * 0.5);
+                    if (score < bestScore) {
+                        bestScore = score;
+                        bestTarget = other;
+                    }
+                }
+            });
+            return bestTarget;
+        }
+
+        function launchItemProjectile(thrower, item) {
+            if (!scene || !thrower || !window.THREE) return;
+            const isBomb = item.projKind === 'bomb';
+            const target = isBomb ? findForwardTargetInRange(thrower, item.range || 46) : null;
+
+            const projGroup = new THREE.Group();
+            if (isBomb) {
+                const body = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.62, 14, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.7 })
+                );
+                const fuse = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.1, 0.1, 0.45, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xf97316 })
+                );
+                fuse.position.y = 0.68;
+                const spark = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.24, 0),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                spark.position.y = 0.94;
+                projGroup.add(body, fuse, spark);
+            } else {
+                const bananaMat = new THREE.MeshStandardMaterial({
+                    color: 0xfacc15,
+                    emissive: 0xca8a04,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.3
+                });
+                const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.2, 10), bananaMat);
+                b1.rotation.z = 0.55;
+                b1.position.y = 0.42;
+                const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 1.15, 10), bananaMat);
+                b2.rotation.z = -0.55;
+                b2.position.y = 0.42;
+                const b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 1.15, 10), bananaMat);
+                b3.rotation.x = 0.55;
+                b3.position.y = 0.42;
+                projGroup.add(b1, b2, b3);
+            }
+
+            // Vỏ chuối thả ra phía sau / giữa lòng đường để xe sau chạy tới cán phải
+            const forwardVec = new THREE.Vector3(Math.sin(thrower.yaw), 0, Math.cos(thrower.yaw)).normalize();
+            const startPos = isBomb
+                ? thrower.pos.clone().addScaledVector(forwardVec, 2.2).add(new THREE.Vector3(0, 1.35, 0))
+                : thrower.pos.clone().addScaledVector(forwardVec, -2.6).add(new THREE.Vector3(0, 0.9, 0));
+
+            // Căn vỏ chuối hướng vào giữa lòng đường để dễ làm bẫy
+            const sampleDrop = getTrackSampleAtT(getClosestTrackT(startPos));
+            const centerDropPos = sampleDrop.pt.clone();
+            const dropDir = isBomb
+                ? (target ? target.pos.clone().sub(startPos).setY(0).normalize() : forwardVec)
+                : centerDropPos.sub(startPos).setY(0).normalize();
+
+            projGroup.position.copy(startPos);
+            scene.add(projGroup);
+
+            activeProjectiles.push({
+                kind: item.projKind,
+                mesh: projGroup,
+                owner: thrower,
+                target,
+                pos: startPos.clone(),
+                dir: dropDir.lengthSq() > 0.01 ? dropDir : forwardVec.clone().negate(),
+                speed: isBomb ? 96 : 24,
+                traveled: 0,
+                maxRange: isBomb ? (item.range || 46) : Math.max(3.5, Math.hypot(sampleDrop.pt.x - startPos.x, sampleDrop.pt.z - startPos.z)),
+                blastRadius: item.blastRadius || (isBomb ? 11 : 3.2),
+                spinTime: item.spinTime || 1.0,
+                planted: false,
+                age: 0,
+                maxLife: item.lifeTime || 28,
+                armDelay: isBomb ? 0 : 0.45
+            });
+        }
+
+        function detonateProjectile(proj, hitPos) {
+            const isBomb = proj.kind === 'bomb';
+            const radius = proj.blastRadius;
+            const spinDur = proj.spinTime || 1.0;
+
+            if (scene && window.THREE) {
+                const ringGeo = new THREE.RingGeometry(0.5, 1.3, 26);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: isBomb ? 0xef4444 : 0xfacc15,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.95
+                });
+                const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                ringMesh.rotation.x = -Math.PI / 2;
+                ringMesh.position.set(hitPos.x, hitPos.y + 0.2, hitPos.z);
+                scene.add(ringMesh);
+                activeEffects.push({
+                    type: 'ring',
+                    mesh: ringMesh,
+                    age: 0,
+                    maxAge: isBomb ? 0.55 : 0.4,
+                    maxScale: isBomb ? radius * 0.95 : 5.2,
+                    startOpacity: 0.95
+                });
+                spawnHitSparkEffect(hitPos.clone().add(new THREE.Vector3(0, 0.8, 0)), isBomb ? 0xf97316 : 0xfacc15);
+            }
+
+            let hitCount = 0;
+            racers.forEach(r => {
+                if (isBomb && r === proj.owner) return;
+                if (!isBomb && r === proj.owner && proj.armDelay > 0) return;
+                const d = Math.hypot(r.pos.x - hitPos.x, r.pos.z - hitPos.z);
+                if (d <= radius) {
+                    hitCount++;
+                    r.spinOutTimer = Math.max(r.spinOutTimer || 0, spinDur);
+                    r.spinOutDuration = spinDur;
+                    r.squashTimer = 0.42;
+                    r.speed *= 0.45;
+                    r.boostTimer = 0;
+                    spawnHitSparkEffect(r.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), isBomb ? 0xef4444 : 0xfacc15);
+                    if (r.isLocal) {
+                        showToast(isBomb ? '💥 Dính bom! Xe đang trật bánh xoay vòng!' : '🍌 Cán vỏ chuối! Xe bị trật bánh!');
+                    }
+                }
+            });
+
+            if (proj.owner && proj.owner.isLocal && hitCount > 0) {
+                cameraShakeTimer = isBomb ? 0.3 : 0.18;
+                cameraShakeIntensity = isBomb ? 0.4 : 0.22;
+                showToast((isBomb ? '💣 Bom nổ trúng ' : '🍌 Bẫy trúng ') + hitCount + ' xe trật bánh!');
+            }
+        }
+
+        function updateProjectiles(dt) {
+            for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+                const p = activeProjectiles[i];
+                p.age = (p.age || 0) + dt;
+                if (p.armDelay > 0) p.armDelay = Math.max(0, p.armDelay - dt);
+
+                if (p.kind === 'banana') {
+                    const sample = getTrackSampleAtT(getClosestTrackT(p.pos));
+                    const groundY = (sample.rampInfo && sample.rampInfo.isAirGap) ? 0.25 : (sample.pt.y + 0.18);
+
+                    if (!p.planted) {
+                        const step = Math.min(p.speed * dt, Math.max(0, p.maxRange - p.traveled));
+                        p.pos.addScaledVector(p.dir, step);
+                        p.traveled += step;
+                        const arc = Math.sin(Math.min(1, p.traveled / Math.max(0.5, p.maxRange)) * Math.PI) * 1.35;
+                        p.pos.y = groundY + arc;
+                        if (p.mesh) {
+                            p.mesh.position.copy(p.pos);
+                            p.mesh.rotation.y += dt * 10;
+                        }
+                        if (p.traveled >= p.maxRange) {
+                            p.planted = true;
+                            p.pos.y = groundY;
+                        }
+                    } else {
+                        // Nằm im giữa đường chờ xe chạy tới cán phải
+                        p.pos.y = groundY + Math.sin(p.age * 5) * 0.05;
+                        if (p.mesh) {
+                            p.mesh.position.copy(p.pos);
+                            p.mesh.rotation.y += dt * 1.8;
+                        }
+                    }
+
+                    let steppedByRacer = false;
+                    for (let j = 0; j < racers.length; j++) {
+                        const r = racers[j];
+                        if (r === p.owner && p.armDelay > 0) continue;
+                        const dist = Math.hypot(r.pos.x - p.pos.x, r.pos.z - p.pos.z);
+                        if (dist <= (p.blastRadius || 3.2)) {
+                            steppedByRacer = true;
+                            break;
+                        }
+                    }
+
+                    if (steppedByRacer || p.age >= (p.maxLife || 28)) {
+                        if (steppedByRacer) {
+                            detonateProjectile(p, p.pos.clone());
+                        }
+                        if (scene && p.mesh) scene.remove(p.mesh);
+                        activeProjectiles.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                // Xử lý Bom bay về phía trước
+                if (p.target && !p.target.finished) {
+                    const desired = p.target.pos.clone().sub(p.pos).setY(0);
+                    if (desired.lengthSq() > 0.1) {
+                        desired.normalize();
+                        p.dir.lerp(desired, Math.min(1, dt * 8.5)).normalize();
+                    }
+                }
+
+                const step = p.speed * dt;
+                p.pos.addScaledVector(p.dir, step);
+                p.traveled += step;
+
+                const sample = getTrackSampleAtT(getClosestTrackT(p.pos));
+                const groundY = (sample.rampInfo && sample.rampInfo.isAirGap) ? 0.4 : (sample.pt.y + 0.55);
+                const arc = Math.sin(Math.min(1, p.traveled / p.maxRange) * Math.PI) * 1.6;
+                p.pos.y = groundY + arc;
+
+                if (p.mesh) {
+                    p.mesh.position.copy(p.pos);
+                    p.mesh.rotation.y += dt * 12;
+                    p.mesh.rotation.x += dt * 9;
+                }
+
+                let impacted = false;
+                for (let j = 0; j < racers.length; j++) {
+                    const r = racers[j];
+                    if (r === p.owner) continue;
+                    const dist = Math.hypot(r.pos.x - p.pos.x, r.pos.z - p.pos.z);
+                    if (dist <= 2.6) {
+                        impacted = true;
+                        break;
+                    }
+                }
+
+                if (impacted || p.traveled >= p.maxRange) {
+                    detonateProjectile(p, p.pos.clone());
+                    if (scene && p.mesh) scene.remove(p.mesh);
+                    activeProjectiles.splice(i, 1);
+                }
+            }
+        }
+
         function useLocalItem() {
             const local = racers.find(r => r.isLocal);
             if (!local || gameState !== 'RACING') return;
@@ -1536,10 +1811,19 @@
 
             const item = local.heldItem;
             local.heldItem = null;
+            local.squashTimer = 0.34;
+
+            if (item.type === 'projectile') {
+                launchItemProjectile(local, item);
+                soundFX.playItemUse();
+                updateItemHud();
+                showToast('Đã ném: ' + item.label);
+                return;
+            }
+
             local.boostTimer = Math.max(local.boostTimer, item.boostTime);
             local.boostSpeed = Math.max(local.boostSpeed, item.boostSpeed);
             local.speed = Math.max(local.speed, item.boostSpeed * 0.85);
-            local.squashTimer = 0.34;
 
             spawnItemUseEffects(local, item);
 
@@ -1548,8 +1832,9 @@
                     if (other === local) return;
                     const dist = other.pos.distanceTo(local.pos);
                     if (dist <= item.shockRadius) {
-                        other.speed = Math.max(12, other.speed * 0.45);
-                        other.spinOutTimer = 0.85;
+                        other.speed *= 0.45;
+                        other.spinOutTimer = 1.0;
+                        other.spinOutDuration = 1.0;
                         other.squashTimer = 0.35;
                         const pushDir = other.pos.clone().sub(local.pos).setY(0).normalize();
                         other.pos.addScaledVector(pushDir, 3.2);
@@ -1717,6 +2002,7 @@
 
         function updateLuckyBlocksAndRacers(dt, nowSec) {
             updateActiveEffects(dt);
+            updateProjectiles(dt);
 
             const rainbowHue = (nowSec * 0.35) % 1;
             for (let b = 0; b < luckyBlocks.length; b++) {
@@ -1748,8 +2034,15 @@
                 if (gameState === 'RACING' || (racer.isBot && gameState === 'FINISHED')) {
                     let throttle = 0;
                     let steer = 0;
+                    const isSpinningOut = (racer.spinOutTimer || 0) > 0;
 
-                    if (racer.isLocal) {
+                    if (isSpinningOut) {
+                        // Đang xoay vòng trật bánh -> bị stun (mất ga và mất lái cho đến khi hết xoay)
+                        throttle = 0;
+                        steer = 0;
+                        racer.boostTimer = 0;
+                        racer.driftCharge = 0;
+                    } else if (racer.isLocal) {
                         if (inputState.up) throttle += 1;
                         if (inputState.down) throttle -= 1;
                         if (Math.abs(inputState.joyY) > 0.12) {
@@ -1811,8 +2104,8 @@
                     }
 
                     const activeMaxSpeed = racer.boostTimer > 0 ? Math.max(racer.maxSpeed, racer.boostSpeed) : racer.maxSpeed;
-                    const accel = racer.boostTimer > 0 ? 78 : (throttle >= 0 ? 34 : 42);
-                    const drag = 8.5;
+                    const accel = racer.boostTimer > 0 ? 84 : (throttle >= 0 ? 39 : 46);
+                    const drag = isSpinningOut ? 24.0 : 8.5;
 
                     if (throttle > 0) {
                         racer.speed = Math.min(activeMaxSpeed, racer.speed + accel * throttle * dt);
@@ -1828,7 +2121,9 @@
                     racer.wallPushVx = racer.wallPushVx || 0;
                     racer.wallPushVz = racer.wallPushVz || 0;
                     racer.currentSteer = (racer.currentSteer || 0) + (steer - (racer.currentSteer || 0)) * Math.min(1, dt * 14);
-                    racer.yaw += steer * 2.25 * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
+                    if (!isSpinningOut) {
+                        racer.yaw += steer * 2.25 * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
+                    }
 
                     // Tia lửa drift ở bánh sau khi ôm cua gắt ở tốc độ cao (giống Mario Kart)
                     if (racer.grounded && Math.abs(steer) > 0.55 && racer.speed > 34) {
@@ -1978,7 +2273,7 @@
                             spawnBlockShatterEffect(blk.mesh.position.clone());
                             racer.squashTimer = 0.22;
 
-                            const picked = LUCKY_ITEMS[Math.floor(Math.random() * LUCKY_ITEMS.length)];
+                            const picked = pickWeightedLuckyItem();
                             racer.heldItem = { ...picked };
 
                             if (racer.isLocal) {
@@ -1986,8 +2281,19 @@
                                 updateItemHud();
                                 showToast('Nhận được: ' + picked.label + ' (Bấm ITEM để dùng)');
                             } else if (racer.isBot && Math.random() < 0.65) {
-                                racer.boostTimer = picked.boostTime;
-                                racer.boostSpeed = picked.boostSpeed;
+                                if (picked.type === 'projectile') {
+                                    const hasTrailerBehind = racers.some(other =>
+                                        other !== racer &&
+                                        other.progress < racer.progress &&
+                                        other.pos.distanceTo(racer.pos) < 38
+                                    );
+                                    if (picked.projKind !== 'banana' || hasTrailerBehind) {
+                                        launchItemProjectile(racer, picked);
+                                    }
+                                } else {
+                                    racer.boostTimer = picked.boostTime;
+                                    racer.boostSpeed = picked.boostSpeed;
+                                }
                                 racer.heldItem = null;
                             }
                         }
@@ -2016,8 +2322,14 @@
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
                         if (racer.spinOutTimer > 0) {
+                            const totalSpinDur = racer.spinOutDuration || 1.0;
                             racer.spinOutTimer = Math.max(0, racer.spinOutTimer - dt);
-                            racer.mesh.rotation.y = racer.yaw + (racer.spinOutTimer / 0.85) * Math.PI * 4;
+                            const spinProg = 1 - racer.spinOutTimer / totalSpinDur;
+                            racer.mesh.rotation.y = racer.yaw + spinProg * Math.PI * 2;
+                            // Nghiêng lắc bánh xe kiểu trật bánh khi đang xoay
+                            if (racer.mesh.userData && racer.mesh.userData.chassisGroup) {
+                                racer.mesh.userData.chassisGroup.rotation.z = Math.sin(spinProg * Math.PI * 4) * 0.24;
+                            }
                         } else {
                             racer.mesh.rotation.y = racer.yaw;
                         }
