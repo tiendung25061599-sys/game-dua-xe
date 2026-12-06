@@ -200,6 +200,38 @@
                     </div>
                 </div>
 
+                <div class="mb-4">
+                    <label for="cheat-code-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+                        Cheat Code
+                    </label>
+                    <div class="flex gap-2">
+                        <input
+                            id="cheat-code-input"
+                            type="text"
+                            maxlength="20"
+                            placeholder="Nhập cheat code..."
+                            class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                        <button
+                            id="btn-apply-cheat"
+                            type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md"
+                        >
+                            Kích hoạt
+                        </button>
+                        <button
+                            id="btn-disable-cheat"
+                            type="button"
+                            class="px-3.5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs"
+                        >
+                            Tắt
+                        </button>
+                    </div>
+                    <div id="cheat-status-text" class="text-[11px] font-bold text-slate-500 mt-1">
+                        Chưa kích hoạt
+                    </div>
+                </div>
+
                 <button
                     id="btn-play-bot"
                     type="button"
@@ -357,12 +389,94 @@
         const ROAD_WIDTH = 24;
         const TOTAL_LAPS = 5;
 
+        const MAPS_CONFIG = {
+            river_jump: {
+                id: 'river_jump',
+                name: 'Đồi Xanh Vượt Sông',
+                skyColor: 0x7dd3fc,
+                fogColor: 0x93c5fd,
+                grassColor: 0x22c55e,
+                roadColor: 0xdbeafe,
+                hasRiver: true,
+                ramps45: [
+                    { t: 0.22, span: 0.055, height: 11.5 },
+                    { t: 0.56, span: 0.055, height: 12.5 },
+                    { t: 0.82, span: 0.055, height: 11.0 }
+                ],
+                points: [
+                    [0, 0.05, 0],
+                    [0, 0.05, -90],
+                    [55, 0.05, -155],
+                    [135, 0.05, -165],
+                    [205, 0.05, -105],
+                    [225, 0.05, -10],
+                    [165, 0.05, 75],
+                    [95, 0.05, 145],
+                    [10, 0.05, 165],
+                    [-42, 0.05, 82]
+                ]
+            },
+            sky_ramps: {
+                id: 'sky_ramps',
+                name: 'Thung Lũng Vách Núi',
+                skyColor: 0x93c5fd,
+                fogColor: 0xbfdbfe,
+                grassColor: 0x4ade80,
+                roadColor: 0xf1f5f9,
+                hasRiver: true,
+                ramps45: [
+                    { t: 0.16, span: 0.052, height: 12.0 },
+                    { t: 0.44, span: 0.052, height: 13.0 },
+                    { t: 0.72, span: 0.052, height: 12.5 }
+                ],
+                points: [
+                    [0, 0.05, 0],
+                    [0, 0.05, -95],
+                    [75, 0.05, -170],
+                    [175, 0.05, -145],
+                    [225, 0.05, -45],
+                    [185, 0.05, 65],
+                    [105, 0.05, 160],
+                    [15, 0.05, 175],
+                    [-45, 0.05, 88]
+                ]
+            }
+        };
+
+        const LUCKY_ITEMS = [
+            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', type: 'boost', weight: 32, boostTime: 1.8, boostSpeed: 90, shockRadius: 0 },
+            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', type: 'boost', weight: 26, boostTime: 2.3, boostSpeed: 98, shockRadius: 0 },
+            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', type: 'boost', weight: 20, boostTime: 1.2, boostSpeed: 80, shockRadius: 18 },
+            { id: 'bomb', emoji: '💣', label: '💣 Bom Nổ Phía Trước', type: 'projectile', projKind: 'bomb', weight: 11, range: 48, blastRadius: 11.5, spinTime: 1.0 },
+            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Bẫy Đường', type: 'projectile', projKind: 'banana', weight: 11, range: 6, blastRadius: 3.3, spinTime: 1.0, lifeTime: 30 }
+        ];
+
+        function pickWeightedLuckyItem() {
+            const totalW = LUCKY_ITEMS.reduce((acc, it) => acc + (it.weight || 10), 0);
+            let r = Math.random() * totalW;
+            for (let i = 0; i < LUCKY_ITEMS.length; i++) {
+                r -= (LUCKY_ITEMS[i].weight || 10);
+                if (r <= 0) return LUCKY_ITEMS[i];
+            }
+            return LUCKY_ITEMS[0];
+        }
+
         let gameState = 'MENU';
         let currentMode = 'BOT';
         let currentMapId = 'river_jump';
         let raceStartTime = 0;
         let countdownRemaining = 0;
         let lastCountdownInt = 4;
+        let infiniteLightningCheat = false;
+        const LIGHTNING_ITEM_TEMPLATE = {
+            id: 'turbo_burst',
+            emoji: '⚡',
+            label: '⚡ Tia Sét Siêu Tốc',
+            type: 'boost',
+            boostTime: 2.3,
+            boostSpeed: 98,
+            shockRadius: 0
+        };
 
         const playerProfile = {
             id: 'local-' + Math.random().toString(36).slice(2, 7),
@@ -405,84 +519,6 @@
             toastTimer = setTimeout(() => {
                 el.classList.add('hidden-screen');
             }, duration);
-        }
-
-        const MAPS_CONFIG = {
-            river_jump: {
-                id: 'river_jump',
-                name: 'Đồi Xanh Vượt Sông',
-                skyColor: 0x7dd3fc,
-                fogColor: 0x93c5fd,
-                grassColor: 0x22c55e,
-                roadColor: 0xdbeafe,
-                hasRiver: true,
-                ramps45: [
-                    { t: 0.16, span: 0.036, height: 11.5 },
-                    { t: 0.42, span: 0.036, height: 12.5 },
-                    { t: 0.68, span: 0.036, height: 12.0 },
-                    { t: 0.88, span: 0.036, height: 11.0 }
-                ],
-                points: [
-                    [0, 0.05, 0],
-                    [0, 0.05, -145],
-                    [85, 0.05, -260],
-                    [215, 0.05, -285],
-                    [345, 0.05, -210],
-                    [395, 0.05, -75],
-                    [330, 0.05, 55],
-                    [380, 0.05, 195],
-                    [275, 0.05, 305],
-                    [135, 0.05, 290],
-                    [20, 0.05, 235],
-                    [-75, 0.05, 130]
-                ]
-            },
-            sky_ramps: {
-                id: 'sky_ramps',
-                name: 'Thung Lũng Vách Núi',
-                skyColor: 0x93c5fd,
-                fogColor: 0xbfdbfe,
-                grassColor: 0x4ade80,
-                roadColor: 0xf1f5f9,
-                hasRiver: true,
-                ramps45: [
-                    { t: 0.14, span: 0.035, height: 12.0 },
-                    { t: 0.38, span: 0.035, height: 13.0 },
-                    { t: 0.63, span: 0.035, height: 12.5 },
-                    { t: 0.85, span: 0.035, height: 12.0 }
-                ],
-                points: [
-                    [0, 0.05, 0],
-                    [0, 0.05, -155],
-                    [115, 0.05, -280],
-                    [275, 0.05, -255],
-                    [385, 0.05, -125],
-                    [340, 0.05, 35],
-                    [390, 0.05, 180],
-                    [265, 0.05, 310],
-                    [115, 0.05, 320],
-                    [-15, 0.05, 240],
-                    [-80, 0.05, 125]
-                ]
-            }
-        };
-
-        const LUCKY_ITEMS = [
-            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', weight: 30, boostTime: 1.8, boostSpeed: 92, shockRadius: 0 },
-            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', weight: 25, boostTime: 2.3, boostSpeed: 98, shockRadius: 0 },
-            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', weight: 23, boostTime: 1.2, boostSpeed: 82, shockRadius: 18 },
-            { id: 'bomb', emoji: '💣', label: '💣 Bom Ném Phía Trước', weight: 11, type: 'projectile', projKind: 'bomb', range: 48, blastRadius: 11, spinTime: 1.0 },
-            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Bẫy Đường', weight: 11, type: 'projectile', projKind: 'banana', range: 16, blastRadius: 3.2, spinTime: 1.0, lifeTime: 28 }
-        ];
-
-        function pickWeightedLuckyItem() {
-            const totalWeight = LUCKY_ITEMS.reduce((sum, item) => sum + (item.weight || 1), 0);
-            let roll = Math.random() * totalWeight;
-            for (let i = 0; i < LUCKY_ITEMS.length; i++) {
-                roll -= (LUCKY_ITEMS[i].weight || 1);
-                if (roll <= 0) return LUCKY_ITEMS[i];
-            }
-            return LUCKY_ITEMS[0];
         }
 
         function setScreen(screenName) {
@@ -665,6 +701,8 @@
                         startRaceSession(rosterList, 'MULTIPLAYER');
                     } else if (data.type === 'RACER_STATE' && data.state) {
                         this.applyRemoteRacerState(data.state);
+                    } else if (data.type === 'RACER_FINISH' && data.finish) {
+                        this.applyRemoteRacerFinish(data.finish);
                     }
                 });
 
@@ -715,7 +753,26 @@
                         speed: racer.speed,
                         lap: racer.lap,
                         progress: racer.progress,
-                        finished: racer.finished
+                        finished: racer.finished,
+                        finishTime: racer.finishTime
+                    }
+                };
+                this.connections.forEach(conn => {
+                    if (conn.open) {
+                        try { conn.send(payload); } catch (_) {}
+                    }
+                });
+            },
+
+            broadcastLocalRacerFinish(racer) {
+                if (!racer || this.connections.size === 0) return;
+                const payload = {
+                    type: 'RACER_FINISH',
+                    finish: {
+                        id: racer.id,
+                        progress: racer.progress,
+                        finished: true,
+                        finishTime: racer.finishTime
                     }
                 };
                 this.connections.forEach(conn => {
@@ -732,11 +789,32 @@
                 target.yaw = st.yaw;
                 target.speed = st.speed || 0;
                 target.lap = st.lap || target.lap;
-                target.progress = st.progress || target.progress;
-                target.finished = Boolean(st.finished);
+                target.finished = target.finished || Boolean(st.finished);
+                if (typeof st.finishTime === 'number') {
+                    target.finishTime = st.finishTime;
+                }
+                target.progress = target.finished
+                    ? (TOTAL_LAPS + 1)
+                    : (typeof st.progress === 'number' ? st.progress : ((target.lap - 1) + getClosestTrackT(target.pos)));
                 if (target.mesh) {
                     target.mesh.position.copy(target.pos);
                     target.mesh.rotation.y = target.yaw;
+                }
+                if (gameState === 'FINISHED') {
+                    renderFinishStandings();
+                }
+            },
+
+            applyRemoteRacerFinish(fin) {
+                const target = racers.find(r => r.id === fin.id && !r.isLocal);
+                if (!target) return;
+                target.finished = true;
+                target.progress = TOTAL_LAPS + 1;
+                if (typeof fin.finishTime === 'number') {
+                    target.finishTime = fin.finishTime;
+                }
+                if (gameState === 'FINISHED') {
+                    renderFinishStandings();
                 }
             },
 
@@ -931,7 +1009,7 @@
             const controlPoints = cfg.points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
             trackCurve = new THREE.CatmullRomCurve3(controlPoints, true, 'catmullrom', 0.5);
 
-            const sampleCount = 520;
+            const sampleCount = 340;
             trackSamples = [];
             for (let i = 0; i <= sampleCount; i++) {
                 const t = i / sampleCount;
@@ -1085,35 +1163,6 @@
                         worldGroup.add(pillar);
                     }
                 });
-            }
-
-            // Vạch mũi tên tăng tốc phát sáng kiểu Mario Kart ở các bệ dốc phóng 45 độ
-            const padMat = new THREE.MeshBasicMaterial({
-                color: 0x38bdf8,
-                transparent: true,
-                opacity: 0.92,
-                side: THREE.DoubleSide
-            });
-            const padInnerMat = new THREE.MeshBasicMaterial({
-                color: 0xfef08a,
-                transparent: true,
-                opacity: 0.95,
-                side: THREE.DoubleSide
-            });
-            for (let i = 0; i < sampleCount; i += 2) {
-                const s = trackSamples[i];
-                if (!s.rampInfo || s.rampInfo.isAirGap || !s.rampInfo.isLaunchLip) continue;
-                const yaw = Math.atan2(s.tan.x, s.tan.z);
-                const padGroup = new THREE.Group();
-                const outer = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH * 0.62, 2.2), padMat);
-                outer.rotation.x = -Math.PI / 2;
-                const inner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH * 0.36, 1.1), padInnerMat);
-                inner.rotation.x = -Math.PI / 2;
-                inner.position.y = 0.01;
-                padGroup.add(outer, inner);
-                padGroup.position.set(s.pt.x, s.pt.y + 0.11, s.pt.z);
-                padGroup.rotation.y = yaw;
-                worldGroup.add(padGroup);
             }
         }
 
@@ -1515,6 +1564,13 @@
             });
 
             updateItemHud();
+            if (infiniteLightningCheat) {
+                const local = racers.find(r => r.isLocal);
+                if (local) {
+                    local.heldItem = { ...LIGHTNING_ITEM_TEMPLATE };
+                    updateItemHud();
+                }
+            }
             countdownRemaining = 3.0;
             lastCountdownInt = 4;
             gameState = 'COUNTDOWN';
@@ -1538,6 +1594,42 @@
                 itemBtn.classList.toggle('has-item', hasItem);
                 itemBtn.textContent = hasItem ? (local.heldItem.emoji || '') : '';
             }
+        }
+
+        function applyCheatCode(rawCode) {
+            const code = (rawCode || '').trim();
+            const statusEl = document.getElementById('cheat-status-text');
+            if (code === 'SUPPER!') {
+                infiniteLightningCheat = true;
+                if (statusEl) {
+                    statusEl.textContent = 'Đã kích hoạt';
+                    statusEl.className = 'text-[11px] font-extrabold text-emerald-600 mt-1';
+                }
+                const local = racers.find(r => r.isLocal);
+                if (local) {
+                    local.heldItem = { ...LIGHTNING_ITEM_TEMPLATE };
+                    updateItemHud();
+                }
+                showToast('Đã kích hoạt cheat code!');
+            } else {
+                if (statusEl) {
+                    statusEl.textContent = 'Mã không đúng';
+                    statusEl.className = 'text-[11px] font-bold text-rose-600 mt-1';
+                }
+                showToast('Cheat code không hợp lệ');
+            }
+        }
+
+        function disableCheatCode() {
+            infiniteLightningCheat = false;
+            const cheatInput = document.getElementById('cheat-code-input');
+            const statusEl = document.getElementById('cheat-status-text');
+            if (cheatInput) cheatInput.value = '';
+            if (statusEl) {
+                statusEl.textContent = 'Đã tắt';
+                statusEl.className = 'text-[11px] font-bold text-slate-500 mt-1';
+            }
+            showToast('Đã tắt cheat code');
         }
 
         function clearProjectiles() {
@@ -1810,7 +1902,9 @@
             }
 
             const item = local.heldItem;
-            local.heldItem = null;
+            if (!infiniteLightningCheat) {
+                local.heldItem = null;
+            }
             local.squashTimer = 0.34;
 
             if (item.type === 'projectile') {
@@ -1843,6 +1937,9 @@
                 });
             }
 
+            if (infiniteLightningCheat) {
+                local.heldItem = { ...LIGHTNING_ITEM_TEMPLATE };
+            }
             soundFX.playItemUse();
             updateItemHud();
             showToast('Đã dùng: ' + item.label);
@@ -2274,12 +2371,16 @@
                             racer.squashTimer = 0.22;
 
                             const picked = pickWeightedLuckyItem();
-                            racer.heldItem = { ...picked };
+                            if (racer.isLocal && infiniteLightningCheat) {
+                                racer.heldItem = { ...LIGHTNING_ITEM_TEMPLATE };
+                            } else {
+                                racer.heldItem = { ...picked };
+                            }
 
                             if (racer.isLocal) {
                                 soundFX.playItemPickup();
                                 updateItemHud();
-                                showToast('Nhận được: ' + picked.label + ' (Bấm ITEM để dùng)');
+                                showToast('Nhận được: ' + racer.heldItem.label + ' (Bấm ITEM để dùng)');
                             } else if (racer.isBot && Math.random() < 0.65) {
                                 if (picked.type === 'projectile') {
                                     const hasTrailerBehind = racers.some(other =>
@@ -2306,18 +2407,22 @@
                             if (racer.isLocal) {
                                 showToast('Vòng ' + racer.lap + '/' + TOTAL_LAPS);
                             }
-                        } else if (!racer.finished && gameState === 'RACING') {
+                        } else if (!racer.finished) {
                             racer.finished = true;
                             racer.finishTime = (performance.now() - raceStartTime) / 1000;
                             if (racer.isLocal) {
                                 finishRaceSession();
+                            } else if (gameState === 'FINISHED') {
+                                renderFinishStandings();
                             }
                         }
                     } else if (deltaT > 0.5 && racer.lap > 1) {
                         racer.lap -= 1;
                     }
                     racer.lastT = curT;
-                    racer.progress = (racer.lap - 1) + curT;
+                    racer.progress = racer.finished
+                        ? (TOTAL_LAPS + 1)
+                        : ((racer.lap - 1) + curT);
 
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
@@ -2414,12 +2519,37 @@
                     if (racer.isLocal && currentMode === 'MULTIPLAYER') {
                         mpManager.broadcastLocalRacerState(racer);
                     }
+                } else if (racer.isBot) {
+                    const botT = getClosestTrackT(racer.pos);
+                    racer.progress = racer.finished
+                        ? (TOTAL_LAPS + 1)
+                        : ((racer.lap - 1) + botT);
                 }
+            });
+
+            // Cập nhật progress cho mọi tay đua (kể cả remote multiplayer) và sắp xếp hạng chính xác
+            racers.forEach(r => {
+                if (r.finished) {
+                    r.progress = TOTAL_LAPS + 1;
+                } else {
+                    const tNow = getClosestTrackT(r.pos);
+                    r.progress = (Math.max(1, r.lap || 1) - 1) + tNow;
+                }
+            });
+
+            const sorted = [...racers].sort((a, b) => {
+                if (a.finished && b.finished) {
+                    const ta = typeof a.finishTime === 'number' ? a.finishTime : Infinity;
+                    const tb = typeof b.finishTime === 'number' ? b.finishTime : Infinity;
+                    return ta - tb;
+                }
+                if (a.finished) return -1;
+                if (b.finished) return 1;
+                return b.progress - a.progress;
             });
 
             const localRacer = racers.find(r => r.isLocal);
             if (localRacer) {
-                const sorted = [...racers].sort((a, b) => b.progress - a.progress);
                 const rankIndex = Math.max(0, sorted.findIndex(r => r.id === localRacer.id));
                 const rankEl = document.getElementById('hud-rank');
                 const lapEl = document.getElementById('hud-lap');
@@ -2435,11 +2565,29 @@
             gameState = 'FINISHED';
             setScreen('FINISHED');
 
+            const local = racers.find(r => r.isLocal);
+            if (local && currentMode === 'MULTIPLAYER') {
+                mpManager.broadcastLocalRacerFinish(local);
+            }
+
+            renderFinishStandings();
+        }
+
+        function renderFinishStandings() {
             const cfg = MAPS_CONFIG[currentMapId] || MAPS_CONFIG.river_jump;
             const labelEl = document.getElementById('finish-map-label');
             if (labelEl) labelEl.textContent = 'Bản đồ: ' + cfg.name;
 
-            const sorted = [...racers].sort((a, b) => b.progress - a.progress);
+            const sorted = [...racers].sort((a, b) => {
+                if (a.finished && b.finished) {
+                    const ta = typeof a.finishTime === 'number' ? a.finishTime : Infinity;
+                    const tb = typeof b.finishTime === 'number' ? b.finishTime : Infinity;
+                    return ta - tb;
+                }
+                if (a.finished) return -1;
+                if (b.finished) return 1;
+                return b.progress - a.progress;
+            });
             const listEl = document.getElementById('finish-standings');
             if (listEl) {
                 listEl.innerHTML = '';
@@ -2452,7 +2600,7 @@
                             <span class="w-3 h-3 rounded-full" style="background:${r.color}"></span>
                             <span>${escapeHtml(r.name)}</span>
                         </span>
-                        <span class="text-blue-700">${r.finished && r.finishTime ? r.finishTime.toFixed(1) + 's' : 'Đang về đích'}</span>
+                        <span class="${r.finished ? 'text-blue-700' : 'text-slate-500'}">${r.finished && typeof r.finishTime === 'number' ? r.finishTime.toFixed(1) + 's' : 'Chưa về đích'}</span>
                     `;
                     listEl.appendChild(row);
                 });
@@ -2705,6 +2853,38 @@
                 });
             }
 
+            const cheatInput = document.getElementById('cheat-code-input');
+            const applyCheatBtn = document.getElementById('btn-apply-cheat');
+            const disableCheatBtn = document.getElementById('btn-disable-cheat');
+            if (cheatInput) {
+                cheatInput.addEventListener('input', (e) => {
+                    if (e.target.value.trim() === 'SUPPER!') {
+                        applyCheatCode(e.target.value);
+                    }
+                });
+                cheatInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyCheatCode(cheatInput.value);
+                    }
+                });
+            }
+            if (applyCheatBtn && cheatInput) {
+                applyCheatBtn.addEventListener('click', () => {
+                    applyCheatCode(cheatInput.value);
+                });
+            }
+            if (disableCheatBtn) {
+                disableCheatBtn.addEventListener('click', () => {
+                    disableCheatCode();
+                });
+            }
+            if (applyCheatBtn && cheatInput) {
+                applyCheatBtn.addEventListener('click', () => {
+                    applyCheatCode(cheatInput.value);
+                });
+            }
+
             const mapSelect = document.getElementById('map-select');
             if (mapSelect) {
                 mapSelect.addEventListener('change', (e) => {
@@ -2733,6 +2913,9 @@
             if (playBotBtn) {
                 playBotBtn.addEventListener('click', async () => {
                     await soundFX.init();
+                    if (cheatInput && cheatInput.value.trim() === 'SUPPER!') {
+                        applyCheatCode(cheatInput.value);
+                    }
                     startBotRace();
                 });
             }
@@ -2741,6 +2924,9 @@
             if (createRoomBtn) {
                 createRoomBtn.addEventListener('click', async () => {
                     await soundFX.init();
+                    if (cheatInput && cheatInput.value.trim() === 'SUPPER!') {
+                        applyCheatCode(cheatInput.value);
+                    }
                     playerProfile.name = (nameInput && nameInput.value.trim()) || 'Tay Đua 1';
                     const chosenMap = (mapSelect && mapSelect.value) || currentMapId;
                     rebuildWorldForMap(chosenMap);
@@ -2761,6 +2947,9 @@
             if (joinConfirmBtn && roomCodeInput) {
                 joinConfirmBtn.addEventListener('click', async () => {
                     await soundFX.init();
+                    if (cheatInput && cheatInput.value.trim() === 'SUPPER!') {
+                        applyCheatCode(cheatInput.value);
+                    }
                     playerProfile.name = (nameInput && nameInput.value.trim()) || 'Tay Đua 1';
                     mpManager.joinRoom(roomCodeInput.value);
                 });
