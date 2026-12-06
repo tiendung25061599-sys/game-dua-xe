@@ -1073,6 +1073,35 @@
                     }
                 });
             }
+
+            // Vạch mũi tên tăng tốc phát sáng kiểu Mario Kart ở các bệ dốc phóng 45 độ
+            const padMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.92,
+                side: THREE.DoubleSide
+            });
+            const padInnerMat = new THREE.MeshBasicMaterial({
+                color: 0xfef08a,
+                transparent: true,
+                opacity: 0.95,
+                side: THREE.DoubleSide
+            });
+            for (let i = 0; i < sampleCount; i += 2) {
+                const s = trackSamples[i];
+                if (!s.rampInfo || s.rampInfo.isAirGap || !s.rampInfo.isLaunchLip) continue;
+                const yaw = Math.atan2(s.tan.x, s.tan.z);
+                const padGroup = new THREE.Group();
+                const outer = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH * 0.62, 2.2), padMat);
+                outer.rotation.x = -Math.PI / 2;
+                const inner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH * 0.36, 1.1), padInnerMat);
+                inner.rotation.x = -Math.PI / 2;
+                inner.position.y = 0.01;
+                padGroup.add(outer, inner);
+                padGroup.position.set(s.pt.x, s.pt.y + 0.11, s.pt.z);
+                padGroup.rotation.y = yaw;
+                worldGroup.add(padGroup);
+            }
         }
 
         function buildSceneryProps(cfg) {
@@ -1141,9 +1170,9 @@
                 roughness: 0.95,
                 metalness: 0.0
             });
-            for (let c = 0; c < 14; c++) {
-                const angle = (c / 14) * Math.PI * 2;
-                const radius = 90 + (c % 4) * 55;
+            for (let c = 0; c < 16; c++) {
+                const angle = (c / 16) * Math.PI * 2;
+                const radius = 120 + (c % 4) * 75;
                 const cloud = new THREE.Group();
                 const puff1 = new THREE.Mesh(new THREE.SphereGeometry(6.5, 12, 10), cloudMat);
                 const puff2 = new THREE.Mesh(new THREE.SphereGeometry(4.8, 12, 10), cloudMat);
@@ -1151,7 +1180,7 @@
                 const puff3 = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), cloudMat);
                 puff3.position.set(-5.0, -1.0, -0.8);
                 cloud.add(puff1, puff2, puff3);
-                cloud.position.set(Math.cos(angle) * radius, 42 + (c % 3) * 8, Math.sin(angle) * radius);
+                cloud.position.set(Math.cos(angle) * radius + 140, 44 + (c % 3) * 9, Math.sin(angle) * radius);
                 worldGroup.add(cloud);
             }
         }
@@ -1162,16 +1191,26 @@
 
             const blockGeo = new THREE.BoxGeometry(2.45, 2.45, 2.45);
             const blockMat = new THREE.MeshStandardMaterial({
-                color: 0xfbbf24,
-                emissive: 0xd97706,
-                emissiveIntensity: 0.35,
-                roughness: 0.25,
-                metalness: 0.3
+                color: 0x38bdf8,
+                emissive: 0x6366f1,
+                emissiveIntensity: 0.45,
+                roughness: 0.18,
+                metalness: 0.45,
+                transparent: true,
+                opacity: 0.9
             });
-            const frameGeo = new THREE.BoxGeometry(2.66, 2.66, 2.66);
+            const frameGeo = new THREE.BoxGeometry(2.68, 2.68, 2.68);
             const frameMat = new THREE.MeshStandardMaterial({
                 color: 0xfef08a,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.5,
                 wireframe: true
+            });
+            const coreGeo = new THREE.OctahedronGeometry(0.95, 0);
+            const coreMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.85
             });
 
             const tPositions = [0.06, 0.14, 0.24, 0.34, 0.45, 0.55, 0.65, 0.75, 0.84, 0.93];
@@ -1185,17 +1224,21 @@
                     const pos = s.pt.clone().addScaledVector(s.right, shift);
                     pos.y = s.pt.y + 1.65;
 
-                    const mesh = new THREE.Mesh(blockGeo, blockMat);
+                    const mesh = new THREE.Mesh(blockGeo, blockMat.clone());
                     mesh.position.copy(pos);
                     mesh.castShadow = true;
 
                     const frame = new THREE.Mesh(frameGeo, frameMat);
                     mesh.add(frame);
 
+                    const core = new THREE.Mesh(coreGeo, coreMat);
+                    mesh.add(core);
+
                     worldGroup.add(mesh);
 
                     luckyBlocks.push({
                         mesh,
+                        core,
                         baseY: pos.y,
                         active: true,
                         respawnTimer: 0,
@@ -1256,38 +1299,55 @@
 
         function createCarMesh(hexColor) {
             const carGroup = new THREE.Group();
+            const chassisGroup = new THREE.Group();
+            carGroup.add(chassisGroup);
             const colorNum = new THREE.Color(hexColor || '#ef4444');
 
             const bodyMat = new THREE.MeshStandardMaterial({
                 color: colorNum,
-                roughness: 0.28,
-                metalness: 0.35
+                roughness: 0.22,
+                metalness: 0.42
             });
             const darkMat = new THREE.MeshStandardMaterial({
                 color: 0x1e293b,
-                roughness: 0.6,
-                metalness: 0.2
+                roughness: 0.55,
+                metalness: 0.25
             });
             const glassMat = new THREE.MeshStandardMaterial({
                 color: 0x0f172a,
-                roughness: 0.15,
-                metalness: 0.7
+                roughness: 0.12,
+                metalness: 0.75
             });
             const lightMat = new THREE.MeshStandardMaterial({
                 color: 0xfef9c3,
                 emissive: 0xfef08a,
-                emissiveIntensity: 0.5
+                emissiveIntensity: 0.6
+            });
+            const pipeMat = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                roughness: 0.25,
+                metalness: 0.85
+            });
+            const flameMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.0
             });
 
             const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4.2), bodyMat);
             lowerBody.position.y = 0.62;
             lowerBody.castShadow = true;
-            carGroup.add(lowerBody);
+            chassisGroup.add(lowerBody);
+
+            const noseCone = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 0.75), bodyMat);
+            noseCone.position.set(0, 0.52, 2.25);
+            noseCone.castShadow = true;
+            chassisGroup.add(noseCone);
 
             const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 2.0), glassMat);
             cabin.position.set(0, 1.12, -0.15);
             cabin.castShadow = true;
-            carGroup.add(cabin);
+            chassisGroup.add(cabin);
 
             const wingPostL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 0.25), darkMat);
             wingPostL.position.set(-0.7, 1.02, -1.8);
@@ -1296,28 +1356,63 @@
             const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.55), bodyMat);
             wingBlade.position.set(0, 1.28, -1.85);
             wingBlade.castShadow = true;
-            carGroup.add(wingPostL, wingPostR, wingBlade);
+            chassisGroup.add(wingPostL, wingPostR, wingBlade);
+
+            // Ống xả đôi & ngọn lửa boost phía sau
+            const flames = [];
+            [-0.55, 0.55].forEach(xOff => {
+                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.55, 10), pipeMat);
+                pipe.rotation.x = Math.PI * 0.42;
+                pipe.position.set(xOff, 0.78, -2.18);
+                chassisGroup.add(pipe);
+
+                const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.15, 10), flameMat.clone());
+                flame.rotation.x = -Math.PI * 0.5;
+                flame.position.set(xOff, 0.78, -2.85);
+                chassisGroup.add(flame);
+                flames.push(flame);
+            });
 
             [-0.72, 0.72].forEach(xOff => {
                 const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.12), lightMat);
                 lamp.position.set(xOff, 0.68, 2.11);
-                carGroup.add(lamp);
+                chassisGroup.add(lamp);
             });
 
-            const wheelGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.42, 16);
+            const wheelGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.44, 16);
             wheelGeo.rotateZ(Math.PI / 2);
-            const wheelCoords = [
-                [-1.12, 0.52, 1.3],
-                [1.12, 0.52, 1.3],
-                [-1.12, 0.52, -1.3],
-                [1.12, 0.52, -1.3]
+            const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.46, 10);
+            rimGeo.rotateZ(Math.PI / 2);
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.6 });
+
+            const frontSteerPivots = [];
+            const spinWheels = [];
+            const wheelDefs = [
+                { pos: [-1.14, 0.52, 1.32], front: true },
+                { pos: [1.14, 0.52, 1.32], front: true },
+                { pos: [-1.16, 0.52, -1.3], front: false },
+                { pos: [1.16, 0.52, -1.3], front: false }
             ];
-            wheelCoords.forEach(([wx, wy, wz]) => {
-                const wheel = new THREE.Mesh(wheelGeo, darkMat);
-                wheel.position.set(wx, wy, wz);
-                wheel.castShadow = true;
-                carGroup.add(wheel);
+            wheelDefs.forEach(({ pos: [wx, wy, wz], front }) => {
+                const steerPivot = new THREE.Group();
+                steerPivot.position.set(wx, wy, wz);
+                const wheelSpin = new THREE.Group();
+                const tire = new THREE.Mesh(wheelGeo, darkMat);
+                tire.castShadow = true;
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                wheelSpin.add(tire, rim);
+                steerPivot.add(wheelSpin);
+                carGroup.add(steerPivot);
+                spinWheels.push(wheelSpin);
+                if (front) frontSteerPivots.push(steerPivot);
             });
+
+            carGroup.userData = {
+                chassisGroup,
+                frontSteerPivots,
+                spinWheels,
+                flames
+            };
 
             return carGroup;
         }
@@ -1395,6 +1490,10 @@
                     progress: 0,
                     finished: false,
                     finishTime: null,
+                    spinOutTimer: 0,
+                    squashTimer: 0,
+                    driftCharge: 0,
+                    currentSteer: 0,
                     botTimer: 0.5 + Math.random() * 0.6,
                     botLaneTarget: (Math.random() - 0.5) * (ROAD_WIDTH - 7.0)
                 });
@@ -1440,6 +1539,7 @@
             local.boostTimer = Math.max(local.boostTimer, item.boostTime);
             local.boostSpeed = Math.max(local.boostSpeed, item.boostSpeed);
             local.speed = Math.max(local.speed, item.boostSpeed * 0.85);
+            local.squashTimer = 0.34;
 
             spawnItemUseEffects(local, item);
 
@@ -1449,6 +1549,8 @@
                     const dist = other.pos.distanceTo(local.pos);
                     if (dist <= item.shockRadius) {
                         other.speed = Math.max(12, other.speed * 0.45);
+                        other.spinOutTimer = 0.85;
+                        other.squashTimer = 0.35;
                         const pushDir = other.pos.clone().sub(local.pos).setY(0).normalize();
                         other.pos.addScaledVector(pushDir, 3.2);
                         spawnHitSparkEffect(other.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xf97316);
@@ -1547,6 +1649,31 @@
             }
         }
 
+        function spawnBlockShatterEffect(pos) {
+            if (!scene || !pos || !window.THREE) return;
+            const rainbowColors = [0xfef08a, 0x38bdf8, 0xf43f5e, 0x4ade80, 0xc084fc];
+            const shardGeo = new THREE.OctahedronGeometry(0.32, 0);
+            for (let i = 0; i < 14; i++) {
+                const a = (i / 14) * Math.PI * 2 + Math.random() * 0.3;
+                const spd = 6 + Math.random() * 8;
+                const mat = new THREE.MeshBasicMaterial({
+                    color: rainbowColors[i % rainbowColors.length],
+                    transparent: true,
+                    opacity: 1
+                });
+                const shard = new THREE.Mesh(shardGeo, mat);
+                shard.position.copy(pos);
+                scene.add(shard);
+                activeEffects.push({
+                    type: 'particle',
+                    mesh: shard,
+                    vel: new THREE.Vector3(Math.cos(a) * spd, 5.5 + Math.random() * 5, Math.sin(a) * spd),
+                    age: 0,
+                    maxAge: 0.45
+                });
+            }
+        }
+
         function updateActiveEffects(dt) {
             for (let i = activeEffects.length - 1; i >= 0; i--) {
                 const fx = activeEffects[i];
@@ -1558,6 +1685,13 @@
                     fx.mesh.scale.set(sc, sc, 1);
                     if (fx.mesh.material) {
                         fx.mesh.material.opacity = fx.startOpacity * (1 - prog);
+                    }
+                } else if (fx.type === 'smoke' && fx.mesh) {
+                    fx.mesh.position.addScaledVector(fx.vel, dt);
+                    const sc = 0.6 + prog * 1.45;
+                    fx.mesh.scale.setScalar(sc);
+                    if (fx.mesh.material) {
+                        fx.mesh.material.opacity = (fx.startOpacity || 0.22) * (1 - prog);
                     }
                 } else if (fx.type === 'particle' && fx.mesh) {
                     fx.vel.y -= 16 * dt;
@@ -1584,6 +1718,7 @@
         function updateLuckyBlocksAndRacers(dt, nowSec) {
             updateActiveEffects(dt);
 
+            const rainbowHue = (nowSec * 0.35) % 1;
             for (let b = 0; b < luckyBlocks.length; b++) {
                 const blk = luckyBlocks[b];
                 if (!blk.active) {
@@ -1593,9 +1728,15 @@
                         blk.mesh.visible = true;
                     }
                 } else if (blk.mesh) {
-                    blk.mesh.rotation.y += dt * 2.1;
-                    blk.mesh.rotation.x += dt * 1.1;
-                    blk.mesh.position.y = blk.baseY + Math.sin(nowSec * 3.2 + blk.phase) * 0.25;
+                    blk.mesh.rotation.y += dt * 2.4;
+                    blk.mesh.rotation.x += dt * 1.35;
+                    blk.mesh.position.y = blk.baseY + Math.sin(nowSec * 3.4 + blk.phase) * 0.28;
+                    if (blk.mesh.material && blk.mesh.material.color) {
+                        blk.mesh.material.color.setHSL((rainbowHue + b * 0.05) % 1, 0.85, 0.58);
+                    }
+                    if (blk.core) {
+                        blk.core.rotation.y -= dt * 4.5;
+                    }
                 }
             }
 
@@ -1686,7 +1827,50 @@
                     const reverseSign = racer.speed >= -0.5 ? 1 : -1;
                     racer.wallPushVx = racer.wallPushVx || 0;
                     racer.wallPushVz = racer.wallPushVz || 0;
+                    racer.currentSteer = (racer.currentSteer || 0) + (steer - (racer.currentSteer || 0)) * Math.min(1, dt * 14);
                     racer.yaw += steer * 2.25 * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
+
+                    // Tia lửa drift ở bánh sau khi ôm cua gắt ở tốc độ cao (giống Mario Kart)
+                    if (racer.grounded && Math.abs(steer) > 0.55 && racer.speed > 34) {
+                        racer.driftCharge = Math.min(2.2, (racer.driftCharge || 0) + dt);
+                        if (scene && window.THREE && Math.random() < 0.72) {
+                            const sparkColor = racer.driftCharge > 1.45 ? 0xc084fc : (racer.driftCharge > 0.7 ? 0xf97316 : 0x38bdf8);
+                            const sparkMat = new THREE.MeshBasicMaterial({
+                                color: sparkColor,
+                                transparent: true,
+                                opacity: 0.95
+                            });
+                            const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), sparkMat);
+                            const rearSide = steer > 0 ? -1.12 : 1.12;
+                            const rightX = Math.cos(racer.yaw);
+                            const rightZ = -Math.sin(racer.yaw);
+                            spark.position.set(
+                                racer.pos.x - Math.sin(racer.yaw) * 1.45 + rightX * rearSide,
+                                racer.pos.y + 0.25,
+                                racer.pos.z - Math.cos(racer.yaw) * 1.45 + rightZ * rearSide
+                            );
+                            scene.add(spark);
+                            activeEffects.push({
+                                type: 'particle',
+                                mesh: spark,
+                                vel: new THREE.Vector3(
+                                    -Math.sin(racer.yaw) * 4 + (Math.random() - 0.5) * 3,
+                                    2.2 + Math.random() * 2.0,
+                                    -Math.cos(racer.yaw) * 4 + (Math.random() - 0.5) * 3
+                                ),
+                                age: 0,
+                                maxAge: 0.22
+                            });
+                        }
+                    } else {
+                        if ((racer.driftCharge || 0) > 0.85 && racer.grounded && racer.speed > 28) {
+                            // Mini-Turbo khi nhả cua sau khi drift!
+                            racer.boostTimer = Math.max(racer.boostTimer, 0.75);
+                            racer.boostSpeed = Math.max(racer.boostSpeed, 72);
+                            racer.squashTimer = 0.25;
+                        }
+                        racer.driftCharge = 0;
+                    }
 
                     const prevX = racer.pos.x;
                     const prevZ = racer.pos.z;
@@ -1750,6 +1934,8 @@
                             racer.vy = launchVy;
                             racer.pos.y = Math.max(racer.pos.y + 0.25, roadSurfaceY + 0.25);
                             racer.speed = Math.min(activeMaxSpeed * 1.08, Math.max(racer.speed * 1.04, 34));
+                            racer.squashTimer = 0.3;
+                            spawnHitSparkEffect(racer.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0x38bdf8);
                         } else {
                             const snapRate = Math.min(1, dt * 36);
                             racer.pos.y += (roadSurfaceY - racer.pos.y) * snapRate;
@@ -1771,6 +1957,8 @@
                             racer.pos.y = roadSurfaceY;
                             racer.vy = 0;
                             racer.grounded = true;
+                            racer.squashTimer = 0.26;
+                            spawnHitSparkEffect(racer.pos.clone().add(new THREE.Vector3(0, 0.2, 0)), 0xfef08a);
                         } else if (rampInfo.isAirGap && racer.pos.y <= groundFloorY + 0.15 && racer.vy < 0) {
                             racer.pos.y = groundFloorY + 0.25;
                             racer.vy = Math.max(racer.vy, 1.8);
@@ -1787,6 +1975,8 @@
                             blk.active = false;
                             blk.mesh.visible = false;
                             blk.respawnTimer = 5.0;
+                            spawnBlockShatterEffect(blk.mesh.position.clone());
+                            racer.squashTimer = 0.22;
 
                             const picked = LUCKY_ITEMS[Math.floor(Math.random() * LUCKY_ITEMS.length)];
                             racer.heldItem = { ...picked };
@@ -1825,11 +2015,88 @@
 
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
-                        racer.mesh.rotation.y = racer.yaw;
+                        if (racer.spinOutTimer > 0) {
+                            racer.spinOutTimer = Math.max(0, racer.spinOutTimer - dt);
+                            racer.mesh.rotation.y = racer.yaw + (racer.spinOutTimer / 0.85) * Math.PI * 4;
+                        } else {
+                            racer.mesh.rotation.y = racer.yaw;
+                        }
                         const targetPitch = racer.grounded
                             ? -Math.atan(Math.max(-0.55, Math.min(0.68, slopeY))) * 0.92
                             : Math.max(-0.52, Math.min(0.58, -racer.vy * 0.032));
                         racer.mesh.rotation.x += (targetPitch - racer.mesh.rotation.x) * Math.min(1, dt * 15);
+
+                        // Animation thân xe nghiêng khi vào cua, nhún động cơ, phồng nảy squash & stretch, quay bánh & lửa ống xả
+                        const ud = racer.mesh.userData;
+                        if (ud && ud.chassisGroup) {
+                            const targetRoll = -(racer.currentSteer || 0) * 0.16 * Math.min(1, Math.abs(racer.speed) / 28);
+                            ud.chassisGroup.rotation.z += (targetRoll - ud.chassisGroup.rotation.z) * Math.min(1, dt * 12);
+                            const idleBounce = Math.sin(nowSec * (16 + Math.abs(racer.speed) * 0.45)) * 0.035;
+                            ud.chassisGroup.position.y = idleBounce;
+
+                            if (racer.squashTimer > 0) {
+                                racer.squashTimer = Math.max(0, racer.squashTimer - dt);
+                                const sWave = Math.sin((racer.squashTimer / 0.34) * Math.PI);
+                                ud.chassisGroup.scale.set(1 + sWave * 0.14, 1 - sWave * 0.12, 1 + sWave * 0.14);
+                            } else {
+                                ud.chassisGroup.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 14));
+                            }
+                        }
+
+                        if (ud && Array.isArray(ud.spinWheels)) {
+                            const wheelRot = racer.speed * dt * 1.95;
+                            ud.spinWheels.forEach(w => { w.rotation.x += wheelRot; });
+                        }
+                        if (ud && Array.isArray(ud.frontSteerPivots)) {
+                            const frontAngle = (racer.currentSteer || 0) * 0.42;
+                            ud.frontSteerPivots.forEach(p => { p.rotation.y = frontAngle; });
+                        }
+                        if (ud && Array.isArray(ud.flames)) {
+                            const isBoosting = racer.boostTimer > 0;
+                            ud.flames.forEach((fl, fIdx) => {
+                                if (isBoosting) {
+                                    const flicker = 0.85 + Math.sin(nowSec * 45 + fIdx) * 0.35;
+                                    fl.scale.set(1.1, flicker * 1.45, 1.1);
+                                    fl.material.color.setHex(racer.boostSpeed >= 88 ? 0x38bdf8 : 0xf97316);
+                                    fl.material.opacity = 0.92;
+                                } else {
+                                    fl.material.opacity = 0.0;
+                                }
+                            });
+                        }
+
+                        // Khói mờ nhẹ phả ra từ hai ống xả phía sau xe
+                        if (scene && window.THREE && Math.random() < (Math.abs(racer.speed) > 4 ? 0.55 : 0.25)) {
+                            const pipeSide = Math.random() < 0.5 ? -0.55 : 0.55;
+                            const rightX = Math.cos(racer.yaw);
+                            const rightZ = -Math.sin(racer.yaw);
+                            const smokeGeo = new THREE.SphereGeometry(0.26, 8, 8);
+                            const smokeMat = new THREE.MeshBasicMaterial({
+                                color: 0xf1f5f9,
+                                transparent: true,
+                                opacity: 0.22,
+                                depthWrite: false
+                            });
+                            const smokeMesh = new THREE.Mesh(smokeGeo, smokeMat);
+                            smokeMesh.position.set(
+                                racer.pos.x - Math.sin(racer.yaw) * 2.42 + rightX * pipeSide,
+                                racer.pos.y + 0.84,
+                                racer.pos.z - Math.cos(racer.yaw) * 2.42 + rightZ * pipeSide
+                            );
+                            scene.add(smokeMesh);
+                            activeEffects.push({
+                                type: 'smoke',
+                                mesh: smokeMesh,
+                                vel: new THREE.Vector3(
+                                    -Math.sin(racer.yaw) * 2.2 + (Math.random() - 0.5) * 0.9,
+                                    1.1 + Math.random() * 0.7,
+                                    -Math.cos(racer.yaw) * 2.2 + (Math.random() - 0.5) * 0.9
+                                ),
+                                age: 0,
+                                maxAge: 0.55 + Math.random() * 0.2,
+                                startOpacity: 0.22
+                            });
+                        }
                     }
 
                     if (racer.isLocal && currentMode === 'MULTIPLAYER') {
@@ -1890,7 +2157,14 @@
                 return;
             }
 
-            const backDist = 11.5;
+            // Mở rộng FOV mượt mà khi đang boost hoặc bay trên không như Mario Kart
+            const targetFov = local.boostTimer > 0 ? 74 : (!local.grounded ? 67 : 62);
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+                camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7.5);
+                camera.updateProjectionMatrix();
+            }
+
+            const backDist = local.boostTimer > 0 ? 12.6 : 11.5;
             const heightOffset = 5.4;
             const safeFocusY = Math.max(0.2, local.pos.y);
             smoothCamY += (safeFocusY + heightOffset - smoothCamY) * Math.min(1, dt * 6.5);
