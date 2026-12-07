@@ -127,11 +127,11 @@
             touch-action: none;
         }
         #btn-item-use {
-            width: clamp(78px, 11.5vw, 108px);
-            height: clamp(78px, 11.5vw, 108px);
+            width: clamp(92px, 13.5vw, 126px);
+            height: clamp(92px, 13.5vw, 126px);
             border-radius: 9999px;
             font-weight: 900;
-            font-size: clamp(30px, 4.4vw, 44px);
+            font-size: clamp(36px, 5.2vw, 52px);
             line-height: 1;
             color: #ffffff;
             background: rgba(15, 23, 42, 0.36);
@@ -662,13 +662,13 @@
         };
 
         const LUCKY_ITEMS = [
-            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 84, shockRadius: 0 },
-            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 90, shockRadius: 0 },
-            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 74, shockRadius: 18 },
-            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Gài Bẫy', boostTime: 0.6, boostSpeed: 68, shockRadius: 0, dropKind: 'banana' },
-            { id: 'bomb', emoji: '💣', label: '💣 Bom Nổ Lan', boostTime: 0.8, boostSpeed: 72, shockRadius: 15, dropKind: 'bomb' },
-            { id: 'rocket_homing', emoji: '🚀', label: '🚀 Rocket Khóa Mục Tiêu', boostTime: 0.75, boostSpeed: 78, shockRadius: 0, dashDist: 10.5, rocketRange: 68 },
-            { id: 'za_warudo', emoji: '⏳', label: '⏳ ZA WARUDO! (Ngưng Đọng 10s)', boostTime: 1.4, boostSpeed: 76, shockRadius: 0, freezeDuration: 10.0 }
+            { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 102, shockRadius: 0 },
+            { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 108, shockRadius: 0 },
+            { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 90, shockRadius: 18 },
+            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Gài Bẫy', boostTime: 0.6, boostSpeed: 84, shockRadius: 0, dropKind: 'banana' },
+            { id: 'bomb', emoji: '💣', label: '💣 Bom Nổ Lan', boostTime: 0.8, boostSpeed: 88, shockRadius: 15, dropKind: 'bomb' },
+            { id: 'rocket_homing', emoji: '🚀', label: '🚀 Rocket Khóa Mục Tiêu', boostTime: 0.75, boostSpeed: 94, shockRadius: 0, dashDist: 10.5, rocketRange: 68 },
+            { id: 'za_warudo', emoji: '⏳', label: '⏳ ZA WARUDO! (Ngưng Đọng 10s)', boostTime: 1.4, boostSpeed: 92, shockRadius: 0, freezeDuration: 10.0 }
         ];
 
         let gameState = 'MENU';
@@ -1712,6 +1712,12 @@
             const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
             const railTopMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.15 });
             const railLowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+            const rampGuardMat = new THREE.MeshStandardMaterial({
+                color: 0xfacc15,
+                emissive: 0xca8a04,
+                emissiveIntensity: 0.25,
+                roughness: 0.35
+            });
             const pillarMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 });
 
             const postStep = 4;
@@ -1719,6 +1725,7 @@
                 const s = trackSamples[i];
                 if (s.rampInfo && s.rampInfo.isAirGap) continue;
                 const yaw = Math.atan2(s.tan.x, s.tan.z);
+                const isRampAscent = Boolean(s.rampInfo && s.rampInfo.elev > 0.2 && !s.rampInfo.isLaunchLip);
 
                 const nextIdx = (i + postStep) % sampleCount;
                 const sNext = trackSamples[nextIdx];
@@ -1748,7 +1755,7 @@
 
                             const spanGeo = new THREE.BoxGeometry(0.18, 0.26, segLen + 0.28);
 
-                            const railTop = new THREE.Mesh(spanGeo, railTopMat);
+                            const railTop = new THREE.Mesh(spanGeo, isRampAscent ? rampGuardMat : railTopMat);
                             railTop.position.set(midX, midY + 1.12, midZ);
                             railTop.rotation.order = 'YXZ';
                             railTop.rotation.y = segYaw;
@@ -1761,6 +1768,18 @@
                             railLow.rotation.y = segYaw;
                             railLow.rotation.x = segPitch;
                             worldGroup.add(railLow);
+
+                            if (isRampAscent) {
+                                const guardWall = new THREE.Mesh(
+                                    new THREE.BoxGeometry(0.24, 1.35, segLen + 0.3),
+                                    rampGuardMat
+                                );
+                                guardWall.position.set(midX, midY + 0.85, midZ);
+                                guardWall.rotation.order = 'YXZ';
+                                guardWall.rotation.y = segYaw;
+                                guardWall.rotation.x = segPitch;
+                                worldGroup.add(guardWall);
+                            }
                         }
                     }
 
@@ -2576,7 +2595,7 @@
                     speed: 0,
                     vy: 0,
                     grounded: true,
-                    maxSpeed: isBot ? 55 + Math.random() * 6 : 60,
+                    maxSpeed: 72,
                     boostTimer: 0,
                     boostSpeed: 0,
                     spinOutTimer: 0,
@@ -3292,8 +3311,8 @@
                     }
 
                     const activeMaxSpeed = racer.boostTimer > 0 ? Math.max(racer.maxSpeed, racer.boostSpeed) : racer.maxSpeed;
-                    const accel = racer.boostTimer > 0 ? 78 : (throttle >= 0 ? 34 : 42);
-                    const drag = 8.5;
+                    const accel = racer.boostTimer > 0 ? 92 : (throttle >= 0 ? 44 : 48);
+                    const drag = 7.5;
 
                     if (throttle > 0) {
                         racer.speed = Math.min(activeMaxSpeed, racer.speed + accel * throttle * dt);
@@ -3314,37 +3333,32 @@
                     const prevZ = racer.pos.z;
                     racer.pos.x += (Math.sin(racer.yaw) * racer.speed + racer.wallPushVx) * dt;
                     racer.pos.z += (Math.cos(racer.yaw) * racer.speed + racer.wallPushVz) * dt;
-                    const pushDecay = Math.exp(-9.5 * dt);
+                    const pushDecay = Math.exp(-10.0 * dt);
                     racer.wallPushVx *= pushDecay;
                     racer.wallPushVz *= pushDecay;
 
                     const curT = getClosestTrackT(racer.pos);
                     const sampleNow = getTrackSampleAtT(curT);
                     const rampInfo = sampleNow.rampInfo || { elev: 0, slope: 0, isLaunchLip: false, isAirGap: false };
+                    const hasSideGuard = !rampInfo.isAirGap && (!rampInfo.isLaunchLip || rampInfo.elev <= 0.2);
 
-                    if (!rampInfo.isAirGap) {
+                    if (hasSideGuard) {
                         const relVec = racer.pos.clone().sub(sampleNow.pt);
                         const lateralOffset = relVec.dot(sampleNow.right);
 
                         if (Math.abs(lateralOffset) > halfRoad) {
                             const wallSign = Math.sign(lateralOffset);
-                            const bounceInset = 0.65;
-                            const clampedLat = wallSign * (halfRoad - bounceInset);
+                            const clampedLat = wallSign * (halfRoad - 0.55);
                             const correctedPt = sampleNow.pt.clone().addScaledVector(sampleNow.right, clampedLat);
                             racer.pos.x = correctedPt.x;
                             racer.pos.z = correctedPt.z;
 
-                            const bounceSpeed = Math.max(9.5, Math.abs(racer.speed) * 0.28);
-                            racer.wallPushVx = -sampleNow.right.x * wallSign * bounceSpeed;
-                            racer.wallPushVz = -sampleNow.right.z * wallSign * bounceSpeed;
-
+                            // Khóa hướng xe theo tiếp tuyến đường đua để trượt thẳng mượt, không giật
                             const trackYaw = Math.atan2(sampleNow.tan.x, sampleNow.tan.z);
-                            const bouncedYaw = trackYaw - wallSign * 0.14;
-                            let yawErr = bouncedYaw - racer.yaw;
-                            while (yawErr > Math.PI) yawErr -= Math.PI * 2;
-                            while (yawErr < -Math.PI) yawErr += Math.PI * 2;
-                            racer.yaw += yawErr * Math.min(1, dt * 11.0);
-                            racer.speed *= 0.996;
+                            racer.yaw = trackYaw;
+                            racer.wallPushVx = 0;
+                            racer.wallPushVz = 0;
+                            racer.speed = Math.min(racer.speed, 62);
                         }
                     }
 
@@ -3493,7 +3507,6 @@
                                 const targetRoll = -steer * (isMotoRacer ? 0.16 : 0.11);
                                 ud.chassisGroup.rotation.z += (targetRoll - ud.chassisGroup.rotation.z) * Math.min(1, dt * 12);
 
-                                // Khi dùng boost trên xe máy thì bốc đầu (nâng đầu xe lên quanh trục bánh sau)
                                 const isMotoWheeling = isMotoRacer && racer.boostTimer > 0 && racer.speed > 5;
                                 const targetWheeliePitch = isMotoWheeling ? -0.55 : 0;
                                 ud.chassisGroup.rotation.x += (targetWheeliePitch - ud.chassisGroup.rotation.x) * Math.min(1, dt * 14);
