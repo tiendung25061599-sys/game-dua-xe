@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Đua Xe Địa Hình 3D • Mario Lucky Block & Garage</title>
+    <title>Gấu Bông Grand Prix 3D • Hộp Quà Bí Ẩn &amp; Garage</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -184,9 +184,9 @@
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-300 text-slate-950 border border-slate-900 mb-1">
-                            Mario Kart World • Open Grand Prix
+                            Thế Giới Đồ Chơi • Grand Prix
                         </span>
-                        <h1 class="text-2xl font-black text-slate-900 tracking-tight">KART WORLD 3D</h1>
+                        <h1 class="text-2xl font-black text-slate-900 tracking-tight">GẤU BÔNG GRAND PRIX</h1>
                     </div>
                     <button id="btn-sound-toggle" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-800 border border-slate-200">
                         🔊 Âm thanh: Bật
@@ -325,8 +325,22 @@
                 <div class="relative rounded-2xl bg-gradient-to-b from-sky-200/80 to-slate-200/90 border border-slate-300/80 mb-3 overflow-hidden">
                     <canvas id="garage-preview-canvas" class="w-full h-44 block"></canvas>
                     <div id="garage-live-tag" class="absolute bottom-2 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-extrabold">
-                        Mũ Thể Thao • Cánh Gió GT • Bô Đôi
+                        Gấu Bông • Mũ Thể Thao • Cánh Gió GT
                     </div>
+                </div>
+
+                <div class="mb-2.5">
+                    <label for="garage-character-select" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+                        Nhân vật thú bông (6 loài)
+                    </label>
+                    <select id="garage-character-select" class="w-full px-3 py-2 rounded-xl bg-amber-50 border-2 border-amber-300 text-xs font-extrabold text-slate-900">
+                        <option value="bear">🐻 Gấu Bông (Đầu tròn, tai nhỏ, miếng vá tim)</option>
+                        <option value="bunny">🐰 Thỏ Bông (Tai dài mềm, má hồng)</option>
+                        <option value="cat">🐱 Mèo Bông (Tai nhọn, râu chỉ may)</option>
+                        <option value="duck">🐥 Vịt Bông (Mỏ cam tròn, chỏm lông)</option>
+                        <option value="panda">🐼 Gấu Trúc Bông (Khoang mắt đen, tai đen)</option>
+                        <option value="dino">🦖 Khủng Long Bông (Gai lưng vải, mõm tròn)</option>
+                    </select>
                 </div>
 
                 <div class="mb-2.5">
@@ -687,11 +701,12 @@
             id: 'local-' + Math.random().toString(36).slice(2, 7),
             name: 'Tay Đua 1',
             color: '#ef4444',
+            characterType: 'bear',
             vehicleType: 'kart',
             driverHat: 'sport',
             driverAccessory: 'none',
-            driverColor: '#ffffff',
-            chestStripeColor: '#ffffff',
+            driverColor: '#c68642',
+            chestStripeColor: '#fef3c7',
             gloveColor: '#ffffff',
             wingStyle: 'gt',
             exhaustStyle: 'twin_sport',
@@ -933,9 +948,19 @@
             if (vehSel) vehSel.value = playerProfile.vehicleType || 'kart';
             const exhSel = document.getElementById('garage-exhaust-select');
             if (exhSel) exhSel.value = playerProfile.exhaustStyle || 'twin_sport';
+            const charSel = document.getElementById('garage-character-select');
+            if (charSel) charSel.value = playerProfile.characterType || 'bear';
 
             const tagEl = document.getElementById('garage-live-tag');
             if (tagEl) {
+                const charLabels = {
+                    bear: 'Gấu Bông',
+                    bunny: 'Thỏ Bông',
+                    cat: 'Mèo Bông',
+                    duck: 'Vịt Bông',
+                    panda: 'Gấu Trúc',
+                    dino: 'Khủng Long'
+                };
                 const hatLabels = {
                     sport: 'Mũ Thể Thao',
                     horn: 'Mũ Sừng',
@@ -944,6 +969,7 @@
                     wing_helm: 'Mũ Cánh Thần Tốc',
                     top_hat: 'Mũ Chóp Cao Thủ'
                 };
+                const charName = charLabels[playerProfile.characterType] || 'Gấu Bông';
                 const hatName = hatLabels[playerProfile.driverHat] || 'Mũ Thể Thao';
                 const accName = playerProfile.driverAccessory === 'scarf'
                     ? 'Khăn Choàng'
@@ -954,21 +980,16 @@
                 const wingName = playerProfile.wingStyle === 'twin'
                     ? 'Cánh Đôi'
                     : (playerProfile.wingStyle === 'compact' ? 'Gọn Nhẹ' : 'Cánh Gió GT');
-                const exhName = playerProfile.exhaustStyle === 'slash_gt'
-                    ? 'Bô Vát'
-                    : (playerProfile.exhaustStyle === 'monster_cannon' ? 'Bô Nòng Lớn' : 'Bô Đôi');
                 tagEl.textContent = accName
-                    ? `${vehName} • ${hatName} + ${accName} • ${wingName} • ${exhName}`
-                    : `${vehName} • ${hatName} • ${wingName} • ${exhName}`;
+                    ? `${charName} • ${vehName} • ${hatName} + ${accName}`
+                    : `${charName} • ${vehName} • ${hatName} • ${wingName}`;
             }
 
             const badgeEl = document.getElementById('garage-summary-badge');
             if (badgeEl) {
+                const charIcons = { bear: '🐻', bunny: '🐰', cat: '🐱', duck: '🐥', panda: '🐼', dino: '🦖' };
                 const vehShort = playerProfile.vehicleType === 'moto' ? 'Moto' : '4 Bánh';
-                const exhShort = playerProfile.exhaustStyle === 'monster_cannon'
-                    ? '2x2 Bô To'
-                    : (playerProfile.exhaustStyle === 'slash_gt' ? '2x2 Bô Vát' : '2x2 Bô Đôi');
-                badgeEl.textContent = `${vehShort} • ${exhShort}`;
+                badgeEl.textContent = `${charIcons[playerProfile.characterType] || '🐻'} ${vehShort}`;
             }
         }
 
@@ -1018,6 +1039,7 @@
                 garagePreviewMesh = null;
             }
             garagePreviewMesh = createCarMesh(playerProfile.color, {
+                characterType: playerProfile.characterType,
                 vehicleType: playerProfile.vehicleType,
                 driverHat: playerProfile.driverHat,
                 driverAccessory: playerProfile.driverAccessory,
@@ -1089,6 +1111,7 @@
                     id: playerProfile.id,
                     name: playerProfile.name,
                     color: playerProfile.color,
+                    characterType: playerProfile.characterType,
                     vehicleType: playerProfile.vehicleType,
                     driverHat: playerProfile.driverHat,
                     driverAccessory: playerProfile.driverAccessory,
@@ -2076,10 +2099,19 @@
 
             const opts = customOpts || {};
             const isMoto = opts.vehicleType === 'moto';
+            const charType = opts.characterType || 'bear';
             const colorNum = new THREE.Color(hexColor || '#ef4444');
             const trimHex = opts.trimColor || '#ffffff';
             const trimNum = new THREE.Color(trimHex);
-            const driverSuitHex = opts.driverColor || '#ffffff';
+            const defaultCharColors = {
+                bear: '#c68642',
+                bunny: '#fbcfe8',
+                cat: '#fed7aa',
+                duck: '#fde047',
+                panda: '#f8fafc',
+                dino: '#4ade80'
+            };
+            const driverSuitHex = opts.driverColor || defaultCharColors[charType] || '#c68642';
             const driverSuitNum = new THREE.Color(driverSuitHex);
             const chestStripeHex = opts.chestStripeColor || trimHex;
             const chestStripeNum = new THREE.Color(chestStripeHex);
@@ -2103,24 +2135,39 @@
                 roughness: 0.28,
                 metalness: 0.3
             });
+            // Chất vải bông mềm mại cho thú bông
             const driverSuitMat = new THREE.MeshStandardMaterial({
                 color: driverSuitNum,
-                roughness: 0.3,
-                metalness: 0.15
+                roughness: 0.88,
+                metalness: 0.02
             });
             const chestStripeMat = new THREE.MeshStandardMaterial({
                 color: chestStripeNum,
-                roughness: 0.28,
-                metalness: 0.3
+                roughness: 0.85,
+                metalness: 0.02
             });
-            const skinMat = new THREE.MeshStandardMaterial({
-                color: 0xffdbac,
-                roughness: 0.45,
+            const plushDarkMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.82,
                 metalness: 0.05
+            });
+            const stitchMat = new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                roughness: 0.9
+            });
+            const blushMat = new THREE.MeshStandardMaterial({
+                color: 0xf472b6,
+                roughness: 0.8,
+                transparent: true,
+                opacity: 0.72
+            });
+            const beakMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                roughness: 0.55
             });
             const gloveMat = new THREE.MeshStandardMaterial({
                 color: gloveNum,
-                roughness: 0.35
+                roughness: 0.78
             });
             const darkMat = new THREE.MeshStandardMaterial({
                 color: 0x1e293b,
@@ -2147,207 +2194,259 @@
                 emissive: 0xdc2626,
                 emissiveIntensity: 0.75
             });
-
-            if (isMoto) {
-                const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.38, 2.55), bodyMat);
-                lowerBody.position.set(0, 0.64, -0.05);
-                chassisGroup.add(lowerBody);
-
-                const fuelTank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 1.05, 14), bodyMat);
-                fuelTank.rotation.x = Math.PI / 2;
-                fuelTank.scale.set(0.95, 0.68, 1);
-                fuelTank.position.set(0, 0.94, 0.48);
-                chassisGroup.add(fuelTank);
-
-                const tankStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.96), accentMat);
-                tankStripe.position.set(0, 1.13, 0.48);
-                chassisGroup.add(tankStripe);
-
-                const seatMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 1.18), darkMat);
-                seatMesh.position.set(0, 0.88, -0.45);
-                chassisGroup.add(seatMesh);
-
-                const frontFairing = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.05, 12), bodyMat);
-                frontFairing.rotation.x = Math.PI / 2.35;
-                frontFairing.position.set(0, 0.96, 1.32);
-                chassisGroup.add(frontFairing);
-
-                const windScreen = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.08), glassMat);
-                windScreen.position.set(0, 1.32, 1.14);
-                windScreen.rotation.x = -0.52;
-                chassisGroup.add(windScreen);
-
-                const headLamp = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.2, 0.12), lightMat);
-                headLamp.position.set(0, 1.02, 1.76);
-                const tailLamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.12), tailMat);
-                tailLamp.position.set(0, 0.92, -1.42);
-                chassisGroup.add(headLamp, tailLamp);
-            } else {
-                const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.5, 4.1), bodyMat);
-                lowerBody.position.y = 0.58;
-                chassisGroup.add(lowerBody);
-
-                const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.24, 3.35), bodyMat);
-                upperDeck.position.set(0, 0.86, 0.12);
-                chassisGroup.add(upperDeck);
-
-                const noseCone = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 1.08, 1.15, 16), bodyMat);
-                noseCone.rotation.x = Math.PI / 2;
-                noseCone.scale.set(1.06, 0.54, 1);
-                noseCone.position.set(0, 0.64, 1.88);
-                chassisGroup.add(noseCone);
-
-                const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 1.95), accentMat);
-                hoodStripe.position.set(0, 0.985, 1.05);
-                chassisGroup.add(hoodStripe);
-
-                const frontLip = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.14, 0.62), darkMat);
-                frontLip.position.set(0, 0.34, 2.12);
-                chassisGroup.add(frontLip);
-
-                const frontSplitter = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.26), accentMat);
-                frontSplitter.position.set(0, 0.41, 2.26);
-                chassisGroup.add(frontSplitter);
-
-                [-1.13, 1.13].forEach(sx => {
-                    const sidePod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 1.75), accentMat);
-                    sidePod.position.set(sx, 0.62, -0.05);
-                    chassisGroup.add(sidePod);
-
-                    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.65), darkMat);
-                    intake.position.set(sx * 1.01, 0.63, 0.55);
-                    chassisGroup.add(intake);
-                });
-
-                const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.24, 0.45), darkMat);
-                rearDiffuser.position.set(0, 0.44, -2.02);
-                chassisGroup.add(rearDiffuser);
-            }
-
-            const wheelCol = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 8), darkMat);
-            wheelCol.rotation.x = 0.55;
-            wheelCol.position.set(0, isMoto ? 1.14 : 1.05, isMoto ? 0.88 : 0.38);
-            chassisGroup.add(wheelCol);
-
-            const steeringRim = new THREE.Mesh(
-                isMoto ? new THREE.BoxGeometry(1.38, 0.08, 0.1) : new THREE.TorusGeometry(0.28, 0.055, 10, 18),
-                accentMat
-            );
-            steeringRim.position.set(0, isMoto ? 1.24 : 1.15, isMoto ? 0.96 : 0.22);
-            if (!isMoto) steeringRim.rotation.x = -0.45;
-            chassisGroup.add(steeringRim);
-
+            // === NHÂN VẬT THÚ BÔNG (ĐẦU TO, THÂN TRÒN, MẮT CÚC ÁO, ĐƯỜNG CHỈ MAY, MIẾNG VÁ) ===
             const driverGroup = new THREE.Group();
-            driverGroup.position.set(0, isMoto ? 0.96 : 0.96, isMoto ? -0.18 : -0.24);
+            driverGroup.position.set(0, isMoto ? 0.94 : 0.92, isMoto ? -0.18 : -0.24);
+            const earPivots = [];
+            const armGroups = [];
 
-            const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.62, 14), driverSuitMat);
-            torsoMesh.position.set(0, 0.32, 0);
+            // Thân tròn mũm mĩm kiểu thú bông
+            const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 14), driverSuitMat);
+            torsoMesh.scale.set(1.0, 0.94, 0.92);
+            torsoMesh.position.set(0, 0.36, 0);
             driverGroup.add(torsoMesh);
 
-            const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.78), chestStripeMat);
-            chestStripe.position.set(0, 0.44, 0.02);
-            driverGroup.add(chestStripe);
+            // Miếng vá vải trên bụng/ngực kèm chỉ khâu
+            const bellyPatch = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), chestStripeMat);
+            bellyPatch.scale.set(0.95, 0.82, 0.32);
+            bellyPatch.position.set(0, 0.35, 0.36);
+            driverGroup.add(bellyPatch);
 
-            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 14), skinMat);
-            headMesh.position.set(0, 0.96, 0.02);
-            driverGroup.add(headMesh);
+            // Đường chỉ may dọc thân trước
+            const centerStitch = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.52, 0.04), stitchMat);
+            centerStitch.position.set(0, 0.36, 0.44);
+            driverGroup.add(centerStitch);
 
-            const helmetCap = new THREE.Mesh(
-                new THREE.SphereGeometry(0.465, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-                driverSuitMat
-            );
-            helmetCap.position.set(0, 1.0, 0);
-            driverGroup.add(helmetCap);
+            // Miếng vá nhỏ hình chữ nhật bên hông ngực
+            const patchBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.05), accentMat);
+            patchBox.position.set(0.24, 0.46, 0.35);
+            patchBox.rotation.z = -0.22;
+            driverGroup.add(patchBox);
 
-            if (hatStyle === 'sport') {
-                const brimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.42), accentMat);
-                brimMesh.position.set(0, 1.12, 0.36);
-                brimMesh.rotation.x = 0.25;
-                driverGroup.add(brimMesh);
-            } else if (hatStyle === 'horn') {
-                [-0.36, 0.36].forEach((hx, idx) => {
-                    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.46, 10), accentMat);
-                    horn.position.set(hx, 1.32, 0);
-                    horn.rotation.z = idx === 0 ? 0.38 : -0.38;
-                    driverGroup.add(horn);
+            // Đầu to dễ thương (Chibi plush proportions)
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 1.04, 0.02);
+            driverGroup.add(headGroup);
+
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), driverSuitMat);
+            headMesh.scale.set(1.06, 0.98, 1.0);
+            headGroup.add(headMesh);
+
+            // Đường chỉ may vòng trên đỉnh đầu
+            const headSeam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.92), stitchMat);
+            headSeam.position.set(0, 0.535, 0);
+            headGroup.add(headSeam);
+
+            // Miếng vá vải nhỏ trên má/trán
+            const headPatch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.05), chestStripeMat);
+            headPatch.position.set(-0.32, 0.28, 0.46);
+            headPatch.rotation.z = 0.25;
+            headPatch.rotation.y = -0.5;
+            headGroup.add(headPatch);
+
+            // Đôi mắt cúc áo (4 lỗ / chữ X chỉ khâu)
+            const makeButtonEye = (ex) => {
+                const eyeGroup = new THREE.Group();
+                eyeGroup.position.set(ex, 0.06, 0.5);
+                eyeGroup.rotation.y = ex > 0 ? 0.28 : -0.28;
+
+                // Đĩa cúc áo tròn
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 16), plushDarkMat);
+                disc.rotation.x = Math.PI / 2;
+                eyeGroup.add(disc);
+
+                // Đường chỉ khâu chữ X màu sáng trên mắt cúc
+                const x1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.06), accentMat);
+                x1.rotation.z = Math.PI / 4;
+                const x2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.06), accentMat);
+                x2.rotation.z = -Math.PI / 4;
+                eyeGroup.add(x1, x2);
+
+                return eyeGroup;
+            };
+
+            // Khoang mắt đen riêng cho Gấu Trúc
+            if (charType === 'panda') {
+                [-0.22, 0.22].forEach(px => {
+                    const pSpot = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), plushDarkMat);
+                    pSpot.scale.set(1.0, 0.85, 0.35);
+                    pSpot.position.set(px, 0.06, 0.46);
+                    pSpot.rotation.z = px > 0 ? -0.2 : 0.2;
+                    headGroup.add(pSpot);
                 });
-            } else if (hatStyle === 'crown') {
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.28, 8), accentMat);
-                crown.position.set(0, 1.42, 0);
-                driverGroup.add(crown);
-            } else if (hatStyle === 'cat_ear') {
-                const earInnerMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.4 });
-                [-0.32, 0.32].forEach((ex, idx) => {
-                    const outerEar = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.44, 10), driverSuitMat);
-                    outerEar.position.set(ex, 1.32, 0.02);
-                    outerEar.rotation.z = idx === 0 ? 0.24 : -0.24;
-                    outerEar.rotation.x = 0.12;
-
-                    const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 10), earInnerMat);
-                    innerEar.position.set(ex, 1.3, 0.08);
-                    innerEar.rotation.z = idx === 0 ? 0.24 : -0.24;
-                    innerEar.rotation.x = 0.12;
-
-                    driverGroup.add(outerEar, innerEar);
-                });
-            } else if (hatStyle === 'wing_helm') {
-                [-0.44, 0.44].forEach((wx, idx) => {
-                    const wingTip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.26), accentMat);
-                    wingTip.position.set(wx + (idx === 0 ? -0.1 : 0.1), 1.18, -0.06);
-                    wingTip.rotation.z = idx === 0 ? 0.35 : -0.35;
-                    wingTip.rotation.y = idx === 0 ? -0.25 : 0.25;
-                    driverGroup.add(wingTip);
-                });
-            } else if (hatStyle === 'top_hat') {
-                const brim = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.56, 0.56, 0.07, 18),
-                    darkMat
-                );
-                brim.position.set(0, 1.28, -0.02);
-                const topCylinder = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.32, 0.34, 0.42, 16),
-                    darkMat
-                );
-                topCylinder.position.set(0, 1.49, -0.02);
-                const hatBand = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.348, 0.348, 0.09, 16),
-                    accentMat
-                );
-                hatBand.position.set(0, 1.33, -0.02);
-                driverGroup.add(brim, topCylinder, hatBand);
             }
 
-            const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.24), glassMat);
-            visorMesh.position.set(0, 0.86, 0.34);
-            driverGroup.add(visorMesh);
+            headGroup.add(makeButtonEye(-0.22), makeButtonEye(0.22));
+
+            // Má hồng dễ thương
+            [-0.36, 0.36].forEach(bx => {
+                const blush = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), blushMat);
+                blush.scale.set(1.2, 0.75, 0.4);
+                blush.position.set(bx, -0.08, 0.46);
+                headGroup.add(blush);
+            });
+
+            // Tai, mõm và đặc trưng riêng từng loài thú bông
+            if (charType === 'bear' || charType === 'panda') {
+                const earMat = charType === 'panda' ? plushDarkMat : driverSuitMat;
+                [-0.44, 0.44].forEach((ex, idx) => {
+                    const ePivot = new THREE.Group();
+                    ePivot.position.set(ex, 0.42, 0);
+                    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), earMat);
+                    outer.scale.set(1.0, 1.0, 0.55);
+                    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), charType === 'panda' ? plushDarkMat : chestStripeMat);
+                    inner.scale.set(1.0, 1.0, 0.4);
+                    inner.position.z = 0.06;
+                    ePivot.add(outer, inner);
+                    ePivot.rotation.z = idx === 0 ? 0.35 : -0.35;
+                    headGroup.add(ePivot);
+                    earPivots.push(ePivot);
+                });
+                const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), chestStripeMat);
+                muzzle.scale.set(1.18, 0.86, 0.72);
+                muzzle.position.set(0, -0.11, 0.48);
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), plushDarkMat);
+                nose.position.set(0, -0.05, 0.61);
+                headGroup.add(muzzle, nose);
+            } else if (charType === 'bunny') {
+                [-0.24, 0.24].forEach((ex, idx) => {
+                    const ePivot = new THREE.Group();
+                    ePivot.position.set(ex, 0.48, -0.02);
+                    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.78, 12), driverSuitMat);
+                    ear.position.y = 0.36;
+                    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), driverSuitMat);
+                    tip.position.y = 0.75;
+                    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.56, 0.05), blushMat);
+                    inner.position.set(0, 0.36, 0.11);
+                    ePivot.add(ear, tip, inner);
+                    ePivot.rotation.z = idx === 0 ? 0.18 : -0.18;
+                    ePivot.rotation.x = -0.12;
+                    headGroup.add(ePivot);
+                    earPivots.push(ePivot);
+                });
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), blushMat);
+                nose.position.set(0, -0.09, 0.55);
+                headGroup.add(nose);
+            } else if (charType === 'cat') {
+                [-0.36, 0.36].forEach((ex, idx) => {
+                    const ePivot = new THREE.Group();
+                    ePivot.position.set(ex, 0.44, 0.02);
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), driverSuitMat);
+                    ear.position.y = 0.16;
+                    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 10), blushMat);
+                    inner.position.set(0, 0.15, 0.08);
+                    ePivot.add(ear, inner);
+                    ePivot.rotation.z = idx === 0 ? 0.28 : -0.28;
+                    headGroup.add(ePivot);
+                    earPivots.push(ePivot);
+                });
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), blushMat);
+                nose.position.set(0, -0.09, 0.55);
+                headGroup.add(nose);
+                // Râu mèo bằng chỉ may
+                [-1, 1].forEach(side => {
+                    [-0.06, -0.14].forEach(wy => {
+                        const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.02), stitchMat);
+                        whisker.position.set(side * 0.46, wy, 0.44);
+                        whisker.rotation.z = side * (wy === -0.06 ? 0.1 : -0.1);
+                        headGroup.add(whisker);
+                    });
+                });
+            } else if (charType === 'duck') {
+                const beak = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), beakMat);
+                beak.scale.set(1.35, 0.58, 1.05);
+                beak.position.set(0, -0.1, 0.54);
+                headGroup.add(beak);
+                // Chỏm lông mềm trên đỉnh đầu
+                const ePivot = new THREE.Group();
+                ePivot.position.set(0, 0.55, 0.02);
+                const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 8), driverSuitMat);
+                tuft.position.y = 0.14;
+                tuft.rotation.x = -0.25;
+                ePivot.add(tuft);
+                headGroup.add(ePivot);
+                earPivots.push(ePivot);
+            } else if (charType === 'dino') {
+                const snout = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), driverSuitMat);
+                snout.scale.set(1.0, 0.72, 1.05);
+                snout.position.set(0, -0.1, 0.48);
+                headGroup.add(snout);
+                // Gai lưng vải mềm dọc đầu
+                for (let sIdx = 0; sIdx < 3; sIdx++) {
+                    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 8), beakMat);
+                    spike.position.set(0, 0.52 - sIdx * 0.18, -0.18 - sIdx * 0.28);
+                    spike.rotation.x = -0.6 - sIdx * 0.35;
+                    headGroup.add(spike);
+                }
+            }
+
+            // Mũ (khớp phía trên đầu to của thú bông)
+            if (hatStyle === 'sport') {
+                const brimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.42), accentMat);
+                brimMesh.position.set(0, 0.28, 0.44);
+                brimMesh.rotation.x = 0.22;
+                headGroup.add(brimMesh);
+            } else if (hatStyle === 'horn') {
+                [-0.36, 0.36].forEach((hx, idx) => {
+                    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 10), accentMat);
+                    horn.position.set(hx, 0.58, 0.04);
+                    horn.rotation.z = idx === 0 ? 0.38 : -0.38;
+                    headGroup.add(horn);
+                });
+            } else if (hatStyle === 'crown') {
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.5 }));
+                crown.position.set(0, 0.64, 0);
+                headGroup.add(crown);
+            } else if (hatStyle === 'cat_ear') {
+                const earInnerMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+                [-0.34, 0.34].forEach((ex, idx) => {
+                    const outerEar = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.4, 10), accentMat);
+                    outerEar.position.set(ex, 0.6, 0.06);
+                    outerEar.rotation.z = idx === 0 ? 0.24 : -0.24;
+                    const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 10), earInnerMat);
+                    innerEar.position.set(ex, 0.58, 0.12);
+                    innerEar.rotation.z = idx === 0 ? 0.24 : -0.24;
+                    headGroup.add(outerEar, innerEar);
+                });
+            } else if (hatStyle === 'wing_helm') {
+                [-0.5, 0.5].forEach((wx, idx) => {
+                    const wingTip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.26), accentMat);
+                    wingTip.position.set(wx + (idx === 0 ? -0.1 : 0.1), 0.34, -0.06);
+                    wingTip.rotation.z = idx === 0 ? 0.35 : -0.35;
+                    wingTip.rotation.y = idx === 0 ? -0.25 : 0.25;
+                    headGroup.add(wingTip);
+                });
+            } else if (hatStyle === 'top_hat') {
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 18), darkMat);
+                brim.position.set(0, 0.54, -0.02);
+                const topCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.42, 16), darkMat);
+                topCylinder.position.set(0, 0.75, -0.02);
+                const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.348, 0.348, 0.09, 16), accentMat);
+                hatBand.position.set(0, 0.59, -0.02);
+                headGroup.add(brim, topCylinder, hatBand);
+            }
 
             if (accStyle === 'scarf') {
-                const scarfCollar = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.34, 0.11, 10, 18),
-                    accentMat
-                );
+                const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.12, 10, 18), accentMat);
                 scarfCollar.rotation.x = Math.PI / 2;
                 scarfCollar.position.set(0, 0.62, 0.02);
                 driverGroup.add(scarfCollar);
 
-                const scarfTail1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.72), accentMat);
-                scarfTail1.position.set(-0.12, 0.56, -0.52);
+                const scarfTail1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.74), accentMat);
+                scarfTail1.position.set(-0.14, 0.56, -0.52);
                 scarfTail1.rotation.x = -0.22;
                 scarfTail1.rotation.y = -0.14;
 
-                const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.54), bodyMat);
+                const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.56), bodyMat);
                 scarfTail2.position.set(0.14, 0.52, -0.45);
                 scarfTail2.rotation.x = -0.16;
                 scarfTail2.rotation.y = 0.16;
 
                 driverGroup.add(scarfTail1, scarfTail2);
             } else if (accStyle === 'goggles') {
-                const strap = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.465, 0.465, 0.12, 16, 1, true),
-                    accentMat
-                );
-                strap.position.set(0, 1.18, -0.02);
-                driverGroup.add(strap);
+                const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.565, 0.565, 0.12, 18, 1, true), accentMat);
+                strap.position.set(0, 0.24, -0.02);
+                headGroup.add(strap);
 
                 const lensMat = new THREE.MeshStandardMaterial({
                     color: 0x38bdf8,
@@ -2355,44 +2454,45 @@
                     emissiveIntensity: 0.45,
                     roughness: 0.15
                 });
-                [-0.2, 0.2].forEach(gx => {
+                [-0.22, 0.22].forEach(gx => {
                     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 12), chromeMat);
                     rim.rotation.x = Math.PI / 2;
-                    rim.position.set(gx, 1.18, 0.42);
+                    rim.position.set(gx, 0.24, 0.52);
                     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 12), lensMat);
                     lens.rotation.x = Math.PI / 2;
-                    lens.position.set(gx, 1.18, 0.43);
-                    driverGroup.add(rim, lens);
+                    lens.position.set(gx, 0.24, 0.53);
+                    headGroup.add(rim, lens);
                 });
             } else if (accStyle === 'jetpack') {
-                const packCase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.54, 0.26), darkMat);
-                packCase.position.set(0, 0.34, -0.46);
+                const packCase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.28), darkMat);
+                packCase.position.set(0, 0.36, -0.46);
                 driverGroup.add(packCase);
 
                 [-0.22, 0.22].forEach(jx => {
                     const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.48, 12), chromeMat);
-                    tank.position.set(jx, 0.36, -0.56);
+                    tank.position.set(jx, 0.38, -0.56);
                     const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.09, 0.18, 10), accentMat);
-                    nozzle.position.set(jx, 0.06, -0.56);
+                    nozzle.position.set(jx, 0.08, -0.56);
                     driverGroup.add(tank, nozzle);
                 });
             }
 
-            [-0.44, 0.44].forEach(ax => {
-                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.34, 10), driverSuitMat);
-                upperArm.position.set(ax, 0.44, 0.08);
-                upperArm.rotation.x = 0.65;
-                upperArm.rotation.z = ax > 0 ? -0.25 : 0.25;
-                driverGroup.add(upperArm);
+            [-0.48, 0.48].forEach(ax => {
+                const armPivot = new THREE.Group();
+                armPivot.position.set(ax, 0.48, 0.04);
 
-                const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.34, 10), driverSuitMat);
-                forearm.position.set(ax * 0.92, 0.35, 0.32);
-                forearm.rotation.x = 1.25;
-                driverGroup.add(forearm);
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.34, 10), driverSuitMat);
+                upperArm.position.set(0, -0.06, 0.1);
+                upperArm.rotation.x = 0.72;
+                upperArm.rotation.z = ax > 0 ? -0.24 : 0.24;
+                armPivot.add(upperArm);
 
                 const glove = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), gloveMat);
-                glove.position.set(ax * 0.85, 0.32, 0.52);
-                driverGroup.add(glove);
+                glove.position.set(ax > 0 ? -0.06 : 0.06, -0.14, 0.38);
+                armPivot.add(glove);
+
+                driverGroup.add(armPivot);
+                armGroups.push(armPivot);
             });
             chassisGroup.add(driverGroup);
 
@@ -2531,6 +2631,8 @@
                 isMoto,
                 chassisGroup,
                 driverGroup,
+                earPivots,
+                armGroups,
                 boostAuraMesh: null,
                 spinWheels,
                 frontSteerPivots,
@@ -2573,6 +2675,7 @@
                     id: playerProfile.id,
                     name: playerProfile.name,
                     color: playerProfile.color,
+                    characterType: playerProfile.characterType,
                     vehicleType: playerProfile.vehicleType,
                     driverHat: playerProfile.driverHat,
                     driverAccessory: playerProfile.driverAccessory,
@@ -2587,9 +2690,9 @@
                     isLocal: true,
                     isBot: false
                 },
-                { id: 'bot-1', name: 'Bot Tia Chớp', color: '#3b82f6', driverHat: 'horn', driverColor: '#38bdf8', gloveColor: '#facc15', wingStyle: 'twin', exhaustStyle: 'slash_gt', smokeColor: '#bae6fd', flameColor: '#38bdf8', trimColor: '#facc15', isLocal: false, isBot: true },
-                { id: 'bot-2', name: 'Bot Siêu Tốc', color: '#10b981', driverHat: 'crown', driverColor: '#4ade80', gloveColor: '#ffffff', wingStyle: 'gt', exhaustStyle: 'twin_sport', smokeColor: '#bbf7d0', flameColor: '#22c55e', trimColor: '#ffffff', isLocal: false, isBot: true },
-                { id: 'bot-3', name: 'Bot Cơn Lốc', color: '#f59e0b', driverHat: 'sport', driverColor: '#fb923c', gloveColor: '#ef4444', wingStyle: 'compact', exhaustStyle: 'monster_cannon', smokeColor: '#fed7aa', flameColor: '#f97316', trimColor: '#ef4444', isLocal: false, isBot: true }
+                { id: 'bot-1', name: 'Thỏ Tia Chớp', color: '#3b82f6', characterType: 'bunny', driverHat: 'horn', driverColor: '#fbcfe8', gloveColor: '#facc15', wingStyle: 'twin', exhaustStyle: 'slash_gt', smokeColor: '#bae6fd', flameColor: '#38bdf8', trimColor: '#facc15', isLocal: false, isBot: true },
+                { id: 'bot-2', name: 'Khủng Long Siêu Tốc', color: '#10b981', characterType: 'dino', driverHat: 'crown', driverColor: '#4ade80', gloveColor: '#ffffff', wingStyle: 'gt', exhaustStyle: 'twin_sport', smokeColor: '#bbf7d0', flameColor: '#22c55e', trimColor: '#ffffff', isLocal: false, isBot: true },
+                { id: 'bot-3', name: 'Vịt Cơn Lốc', color: '#f59e0b', characterType: 'duck', driverHat: 'sport', driverColor: '#fde047', gloveColor: '#ef4444', wingStyle: 'compact', exhaustStyle: 'monster_cannon', smokeColor: '#fed7aa', flameColor: '#f97316', trimColor: '#ef4444', isLocal: false, isBot: true }
             ];
             startRaceSession(participants, 'BOT');
         }
@@ -2816,7 +2919,7 @@
             if (!local || gameState !== 'RACING') return;
 
             if (!local.heldItem) {
-                showToast('Chưa có item — hãy chạy qua khối Lucky Block (?)');
+                showToast('Chưa có item — hãy chạy qua Hộp Quà Bí Ẩn (?)');
                 return;
             }
 
@@ -3865,19 +3968,11 @@
                 });
             }
 
-            const applyCheatBtn = document.getElementById('btn-apply-cheat');
-            const cheatInput = document.getElementById('cheat-code-input');
-            if (applyCheatBtn && cheatInput) {
-                applyCheatBtn.addEventListener('click', () => {
-                    soundFX.init();
-                    applyCheatCode(cheatInput.value);
-                });
-                cheatInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        soundFX.init();
-                        applyCheatCode(cheatInput.value);
-                    }
+            const charSelect = document.getElementById('garage-character-select');
+            if (charSelect) {
+                charSelect.addEventListener('change', () => {
+                    playerProfile.characterType = charSelect.value;
+                    refreshGaragePreview();
                 });
             }
 
