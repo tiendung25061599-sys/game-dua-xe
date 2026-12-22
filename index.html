@@ -167,6 +167,24 @@
         #speed-lines-overlay.active {
             opacity: 1;
         }
+        /* ===== MENU ĐẤT SÉT ===== */
+        button, select, input { border-radius: 18px !important; border: 0 !important;
+            box-shadow: inset 0 3px 4px rgba(255,255,255,.28), inset 0 -5px 6px rgba(0,0,0,.2), 0 4px 0 rgba(60,40,25,.35) !important; }
+        button:active { transform: translateY(3px) scale(.96); }
+        button:not(.color-swatch):not([class*="swatch"]):not(#item-btn):not(#btn-item) { filter: saturate(.75) brightness(.94); }
+        select, input { background-color: #d9c9ae !important; color: #3b2a1c !important; }
+        [class*="bg-white"] { background-color: #e6d8bf !important; border-radius: 34px 28px 36px 30px !important; }
+        [class*="bg-slate-100"] { background-color: #d9c9ae !important; }
+        h1, h2 { color: #5a3522 !important; text-shadow: 0 3px 0 rgba(255,240,215,.7); }
+        #main-menu, #lobby-screen { background: linear-gradient(105deg, rgba(58,38,28,.88) 0 30%, rgba(58,38,28,.25) 75%); justify-content: flex-start !important; padding-left: 5vw !important; }
+        .glass-panel { background: #d8c5a6 !important; border: 6px solid #8a5a3c !important; border-radius: 42px 30px 46px 34px !important;
+            box-shadow: inset 0 6px 10px rgba(255,245,225,.6), inset 0 -10px 14px rgba(90,55,30,.3), 0 14px 0 #4d3022 !important; }
+        #main-menu .glass-panel { transform: rotate(-1deg); }
+        #main-menu h1 { font-size: 2rem; line-height: 1.05; }
+        #main-menu button { min-height: 46px; letter-spacing: .03em; }
+        #main-menu button[id*="bot"] { background: #b5524a !important; color: #fff4e0 !important; min-height: 62px; font-size: 1.05rem; transform: rotate(.8deg); }
+        #main-menu button[id*="create"] { background: #4f7f8c !important; color: #fff4e0 !important; }
+        #main-menu button[id*="join"] { background: #7a8f4a !important; color: #fff4e0 !important; }
     </style>
 </head>
 <body>
@@ -325,7 +343,7 @@
                 <div class="relative rounded-2xl bg-gradient-to-b from-sky-200/80 to-slate-200/90 border border-slate-300/80 mb-3 overflow-hidden">
                     <canvas id="garage-preview-canvas" class="w-full h-44 block"></canvas>
                     <div id="garage-live-tag" class="absolute bottom-2 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-extrabold">
-                        Gấu Bông • Mũ Thể Thao • Cánh Gió GT
+                        Gấu Bông • Xe Đua 4 Bánh
                     </div>
                 </div>
 
@@ -358,19 +376,7 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 mb-2.5">
-                    <div>
-                        <label for="garage-hat-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">
-                            Mũ người lái
-                        </label>
-                        <select id="garage-hat-select" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-900">
-                            <option value="sport">Mũ Thể Thao</option>
-                            <option value="horn">Mũ Sừng Chiến Binh</option>
-                            <option value="crown">Vương Miện Vàng</option>
-                            <option value="cat_ear">Mũ Tai Mèo Tốc Độ</option>
-                            <option value="wing_helm">Mũ Cánh Thần Tốc</option>
-                            <option value="top_hat">Mũ Chóp Cao Thủ</option>
-                        </select>
-                    </div>
+                    
                     <div>
                         <label for="garage-wing-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">
                             Cánh gió xe
@@ -402,57 +408,6 @@
                             <option value="slash_gt">Bô Vát Siêu Xe (2 ống vát/bên)</option>
                             <option value="monster_cannon">Bô Nòng Lớn (2 nòng to/bên)</option>
                         </select>
-                    </div>
-                </div>
-
-                <div class="mb-2.5">
-                    <label for="garage-accessory-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">
-                        Phụ kiện người lái
-                    </label>
-                    <select id="garage-accessory-select" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-900">
-                        <option value="none">Không có phụ kiện</option>
-                        <option value="scarf">Khăn Choàng Tốc Độ</option>
-                        <option value="goggles">Kính Phi Công Nổi</option>
-                        <option value="jetpack">Bình Phản Lực Lưng</option>
-                    </select>
-                </div>
-
-                <div class="mb-2.5">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
-                        Màu trang phục &amp; mũ người lái
-                    </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-slate-900 driver-swatch" data-dcolor="#ffffff" style="background:#ffffff"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent driver-swatch" data-dcolor="#ef4444" style="background:#ef4444"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent driver-swatch" data-dcolor="#2563eb" style="background:#2563eb"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent driver-swatch" data-dcolor="#facc15" style="background:#facc15"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent driver-swatch" data-dcolor="#22c55e" style="background:#22c55e"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent driver-swatch" data-dcolor="#a855f7" style="background:#a855f7"></button>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5 mb-2.5">
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
-                            Màu găng tay
-                        </div>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-slate-900 glove-swatch" data-gcolor="#ffffff" style="background:#ffffff"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent glove-swatch" data-gcolor="#f97316" style="background:#f97316"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent glove-swatch" data-gcolor="#38bdf8" style="background:#38bdf8"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent glove-swatch" data-gcolor="#facc15" style="background:#facc15"></button>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
-                            Màu mâm &amp; sọc xe
-                        </div>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-slate-900 trim-swatch" data-tcolor="#ffffff" style="background:#ffffff"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent trim-swatch" data-tcolor="#facc15" style="background:#facc15"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent trim-swatch" data-tcolor="#38bdf8" style="background:#38bdf8"></button>
-                            <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent trim-swatch" data-tcolor="#f43f5e" style="background:#f43f5e"></button>
-                        </div>
                     </div>
                 </div>
 
@@ -624,10 +579,10 @@
             river_jump: {
                 id: 'river_jump',
                 name: 'Đồi Xanh Vượt Sông',
-                skyColor: 0x7dd3fc,
-                fogColor: 0x93c5fd,
-                grassColor: 0x22c55e,
-                roadColor: 0xdbeafe,
+                skyColor: 0x6d93a6,
+                fogColor: 0x839ba3,
+                grassColor: 0x5d7a43,
+                roadColor: 0x75685c,
                 hasRiver: true,
                 ramps45: [
                     { t: 0.22, span: 0.055, height: 11.5 },
@@ -650,10 +605,10 @@
             sky_ramps: {
                 id: 'sky_ramps',
                 name: 'Thung Lũng Vách Núi',
-                skyColor: 0xfdba74,
-                fogColor: 0xfed7aa,
-                grassColor: 0xea580c,
-                roadColor: 0x475569,
+                skyColor: 0xb9805f,
+                fogColor: 0xb99a85,
+                grassColor: 0x99583a,
+                roadColor: 0x514952,
                 hasRiver: false,
                 hasLavaOrCanyon: true,
                 ramps45: [
@@ -679,9 +634,9 @@
             { id: 'mushroom', emoji: '🍄', label: '🍄 Nấm Bứt Tốc', boostTime: 1.8, boostSpeed: 102, shockRadius: 0 },
             { id: 'turbo_burst', emoji: '⚡', label: '⚡ Tia Sét Siêu Tốc', boostTime: 2.3, boostSpeed: 108, shockRadius: 0 },
             { id: 'shockwave', emoji: '💥', label: '💥 Sóng Hất Xe + Tốc', boostTime: 1.2, boostSpeed: 90, shockRadius: 18 },
-            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Gài Bẫy', boostTime: 0.6, boostSpeed: 84, shockRadius: 0, dropKind: 'banana' },
-            { id: 'bomb', emoji: '💣', label: '💣 Bom Nổ Lan', boostTime: 0.8, boostSpeed: 88, shockRadius: 15, dropKind: 'bomb' },
-            { id: 'rocket_homing', emoji: '🚀', label: '🚀 Rocket Khóa Mục Tiêu', boostTime: 0.75, boostSpeed: 94, shockRadius: 0, dashDist: 10.5, rocketRange: 68 },
+            { id: 'banana', emoji: '🍌', label: '🍌 Vỏ Chuối Gài Bẫy', boostTime: 0, boostSpeed: 0, shockRadius: 0, dropKind: 'banana' },
+            { id: 'bomb', emoji: '💣', label: '💣 Bom Nổ Lan', boostTime: 0, boostSpeed: 0, shockRadius: 15, dropKind: 'bomb' },
+            { id: 'rocket_homing', emoji: '🚀', label: '🚀 Rocket Khóa Mục Tiêu', boostTime: 0, boostSpeed: 0, shockRadius: 0, dashDist: 10.5, rocketRange: 68 },
             { id: 'za_warudo', emoji: '⏳', label: '⏳ ZA WARUDO! (Ngưng Đọng 10s)', boostTime: 1.4, boostSpeed: 92, shockRadius: 0, freezeDuration: 10.0 }
         ];
 
@@ -745,8 +700,50 @@
         let garageRenderer = null;
         let garagePreviewMesh = null;
 
-        const sharedParticleGeo = window.THREE ? new THREE.OctahedronGeometry(0.24, 0) : null;
-        const sharedSmokeGeo = window.THREE ? new THREE.SphereGeometry(0.32, 8, 8) : null;
+        // ===== PHONG CÁCH ĐẤT SÉT =====
+        let clayTex = null;
+        function clayBump() {
+            if (clayTex) return clayTex;
+            const c = document.createElement('canvas'); c.width = c.height = 128;
+            const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 260; i++) { // vết ấn ngón tay
+                const v = Math.random() < 0.5 ? 105 : 150;
+                g.fillStyle = `rgba(${v},${v},${v},0.35)`;
+                g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 7, 0, 7); g.fill();
+            }
+            clayTex = new THREE.CanvasTexture(c);
+            clayTex.wrapS = clayTex.wrapT = THREE.RepeatWrapping;
+            return clayTex;
+        }
+        function clayify(root) {
+            root.traverse(o => {
+                [].concat(o.material || []).forEach(m => {
+                    if (!m.isMeshStandardMaterial && !m.isMeshLambertMaterial && !m.isMeshPhongMaterial) return;
+                    if (m.userData.clay) return;
+                    m.userData.clay = true;
+                    m.color.offsetHSL(0, -0.08, -0.03);
+                    if (m.isMeshStandardMaterial) { m.roughness = 0.95; m.metalness = 0; }
+                    if (m.isMeshPhongMaterial) m.shininess = 4;
+                    m.bumpMap = clayBump(); m.bumpScale = 0.03; addGrain(m); m.needsUpdate = true;
+                });
+            });
+        }
+        function roundBox(w, h, d) { // khối hộp bo tròn như nặn tay
+            const geo = new THREE.BoxGeometry(w, h, d, 6, 6, 6);
+            const r = Math.min(w, h, d) * 0.45, p = geo.attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3();
+            const cl = (x, l) => Math.max(-l, Math.min(l, x));
+            for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i);
+                q.set(cl(v.x, w / 2 - r), cl(v.y, h / 2 - r), cl(v.z, d / 2 - r));
+                v.sub(q).setLength(r).add(q);
+                p.setXYZ(i, v.x, v.y, v.z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        const sharedParticleGeo = window.THREE ? new THREE.DodecahedronGeometry(0.3, 1) : null;
+        const sharedSmokeGeo = window.THREE ? new THREE.DodecahedronGeometry(0.4, 1) : null;
         const sharedSmokeMat = window.THREE
             ? new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 })
             : null;
@@ -980,9 +977,7 @@
                 const wingName = playerProfile.wingStyle === 'twin'
                     ? 'Cánh Đôi'
                     : (playerProfile.wingStyle === 'compact' ? 'Gọn Nhẹ' : 'Cánh Gió GT');
-                tagEl.textContent = accName
-                    ? `${charName} • ${vehName} • ${hatName} + ${accName}`
-                    : `${charName} • ${vehName} • ${hatName} • ${wingName}`;
+                tagEl.textContent = `${charName} • ${playerProfile.vehicleType === 'moto' ? 'Xe Máy' : 'Xe Đua 4 Bánh'}`;
             }
 
             const badgeEl = document.getElementById('garage-summary-badge');
@@ -1011,9 +1006,9 @@
                 garageCamera.position.set(-4.3, 3.0, -5.4);
                 garageCamera.lookAt(0, 0.95, 0);
 
-                const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15);
+                const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
                 garageScene.add(hemi);
-                const dir = new THREE.DirectionalLight(0xffffff, 1.05);
+                const dir = new THREE.DirectionalLight(0xffffff, 0.7);
                 dir.position.set(-6, 10, -7);
                 garageScene.add(dir);
 
@@ -1396,6 +1391,10 @@
             if (!canvas || !window.THREE) return;
 
             renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+            renderer.toneMappingExposure = 0.72;
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = false;
@@ -1404,15 +1403,15 @@
             camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 1200);
             camera.position.set(0, 8, 14);
 
-            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.95);
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x6b8f71, 0.6);
             hemiLight.position.set(0, 100, 0);
             scene.add(hemiLight);
 
-            const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+            const sunLight = new THREE.DirectionalLight(0xffe8c7, 0.62);
             sunLight.position.set(85, 120, 75);
             scene.add(sunLight);
 
-            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+            const rimLight = new THREE.DirectionalLight(0x8fb7c9, 0.22);
             rimLight.position.set(-80, 50, -90);
             scene.add(rimLight);
 
@@ -1429,6 +1428,64 @@
             });
         }
 
+        function buildClayDecor() {
+            const mats = {};
+            const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c }));
+            const ball = new THREE.DodecahedronGeometry(1, 2);
+            const put = (geo, c, x, y, z, sx = 1, sy = sx, sz = sx) => {
+                const m = new THREE.Mesh(geo, mat(c));
+                m.position.set(x, y, z); m.scale.set(sx, sy, sz); worldGroup.add(m); return m;
+            };
+            for (let i = 0; i < 16; i++) { // đồi nặn tay và mây
+                const a = i / 16 * Math.PI * 2;
+                put(ball, [0x6f8a4e, 0x8a7a4a, 0x5f7f6a][i % 3], Math.cos(a) * 240 + 40, -4, Math.sin(a) * 210, 34, 18 + (i % 4) * 8, 34);
+                if (i % 2) for (let k = 0; k < 3; k++) put(ball, 0xd8cdbd, Math.cos(a) * 170 + k * 7, 55 + (i % 3) * 8 + (k === 1 ? 3 : 0), Math.sin(a) * 150, k === 1 ? 8 : 6);
+            }
+            const colors = [0xb5524a, 0xc9963f, 0x4f7f8c, 0x7b5e91];
+            const pole = new THREE.CylinderGeometry(0.3, 0.4, 1, 8);
+            const flag = new THREE.ConeGeometry(0.7, 1.6, 4);
+            for (let i = 0; i < 14; i++) { // cột bóng bay dọc đường
+                const p = getTrackSampleAtT(i / 14 + 0.03);
+                const at = p.pt.clone().addScaledVector(p.right, (i % 2 ? 1 : -1) * (ROAD_WIDTH * 0.5 + 5));
+                put(pole, 0x6b4a36, at.x, at.y + 4, at.z, 1, 8, 1);
+                put(ball, colors[i % 4], at.x, at.y + 9.5, at.z, 1.8, 2.2, 1.8);
+            }
+            const st = getTrackSampleAtT(0.012); // cổng xuất phát treo cờ
+            const half = ROAD_WIDTH * 0.5 + 1.5;
+            for (let k = 0; k <= 10; k++) {
+                const at = st.pt.clone().addScaledVector(st.right, -half + k * half / 5);
+                put(ball, colors[k % 4], at.x, st.pt.y + 10 + Math.sin(k / 10 * Math.PI) * 2.5, at.z, 1.5);
+                put(flag, colors[(k + 1) % 4], at.x, st.pt.y + 8 + Math.sin(k / 10 * Math.PI) * 2.5, at.z).rotation.x = Math.PI;
+                if (k === 0 || k === 10) put(pole, 0x6b4a36, at.x, st.pt.y + 5, at.z, 2.5, 10, 2.5);
+            }
+        }
+
+        function clearRoad() {
+            worldGroup.children.forEach(o => {
+                const g = o.geometry, p = g && g.parameters;
+                if (!p || o.position.y > 35) return;
+                let r = 0;
+                if (g.type === 'ConeGeometry' && p.radius >= 4) r = 9 * o.scale.x;
+                else if (g.type === 'CylinderGeometry' && p.radiusBottom >= 10 && p.radiusBottom < 40) r = p.radiusBottom * o.scale.x;
+                else if (g.type === 'DodecahedronGeometry' && o.scale.x >= 10) r = o.scale.x * p.radius;
+                if (!r) return;
+                const dx = o.position.x - 40, dz = o.position.z, len = Math.hypot(dx, dz) || 1;
+                for (let i = 0; i < 120 && !isClearOfTrack(o.position.x, o.position.z, r + ROAD_WIDTH * 0.5 + 4); i++) {
+                    o.position.x += dx / len * 4; o.position.z += dz / len * 4;
+                }
+            });
+        }
+
+        function addGrain(m) { // hạt cát nhám, bám theo vật thể
+            m.onBeforeCompile = sh => {
+                sh.vertexShader = 'varying vec3 vG;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+                    '#include <begin_vertex>\n vG = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));');
+                sh.fragmentShader = 'varying vec3 vG;\nfloat h1(vec3 p){return fract(sin(dot(p, vec3(12.99,78.23,37.72)))*43758.55);}\nfloat gh(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}\n' +
+                    sh.fragmentShader.replace('#include <color_fragment>',
+                    '#include <color_fragment>\n float fade = clamp(1.0 - length(vViewPosition) / 60.0, 0.0, 1.0);\n diffuseColor.rgb *= 1.0 + (gh(vG * 22.0) - 0.5) * 0.2 * fade + (gh(vG * 4.0) - 0.5) * 0.06;');
+            };
+        }
+
         function rebuildWorldForMap(mapId) {
             currentMapId = MAPS_CONFIG[mapId] ? mapId : 'river_jump';
             const cfg = MAPS_CONFIG[currentMapId];
@@ -1438,8 +1495,8 @@
             }
 
             if (scene) {
-                scene.background = new THREE.Color(cfg.skyColor);
-                scene.fog = new THREE.FogExp2(cfg.fogColor, 0.0018);
+                scene.background = new THREE.Color(cfg.skyColor).multiplyScalar(0.82);
+                scene.fog = new THREE.FogExp2(new THREE.Color(cfg.fogColor).multiplyScalar(0.82), 0.0018);
             }
 
             if (worldGroup) {
@@ -1452,6 +1509,9 @@
             buildFieldAndConcreteTrack(cfg);
             buildSceneryProps(cfg);
             buildLuckyBlocks();
+            if (scene) buildClayDecor();
+            if (scene) clearRoad();
+            if (scene) clayify(scene);
         }
 
         function getRamp45ProfileAtT(cfg, t) {
@@ -2104,24 +2164,24 @@
             const trimHex = opts.trimColor || '#ffffff';
             const trimNum = new THREE.Color(trimHex);
             const defaultCharColors = {
-                bear: '#c68642',
+                bear: '#9a5f32',
                 bunny: '#fbcfe8',
                 cat: '#fed7aa',
                 duck: '#fde047',
                 panda: '#f8fafc',
                 dino: '#4ade80'
             };
-            const driverSuitHex = opts.driverColor || defaultCharColors[charType] || '#c68642';
+            const driverSuitHex = defaultCharColors[charType] || defaultCharColors.bear;
             const driverSuitNum = new THREE.Color(driverSuitHex);
             const chestStripeHex = opts.chestStripeColor || trimHex;
             const chestStripeNum = new THREE.Color(chestStripeHex);
-            const gloveHex = opts.gloveColor || '#ffffff';
+            const gloveHex = charType === 'panda' ? '#1e293b' : driverSuitHex; // bàn tay cùng màu lông
             const gloveNum = new THREE.Color(gloveHex);
             const smokeHex = opts.smokeColor || '#e2e8f0';
             const flameHex = opts.flameColor || '#f97316';
             const flameNum = new THREE.Color(flameHex);
-            const hatStyle = opts.driverHat || 'sport';
-            const accStyle = opts.driverAccessory || 'none';
+            const hatStyle = 'none';
+            const accStyle = 'none';
             const wingStyle = opts.wingStyle || 'gt';
             const exhaustStyle = opts.exhaustStyle || 'twin_sport';
 
@@ -2194,6 +2254,95 @@
                 emissive: 0xdc2626,
                 emissiveIntensity: 0.75
             });
+            if (isMoto) {
+                const lowerBody = new THREE.Mesh(roundBox(0.84, 0.38, 2.55), bodyMat);
+                lowerBody.position.set(0, 0.64, -0.05);
+                chassisGroup.add(lowerBody);
+
+                const fuelTank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 1.05, 14), bodyMat);
+                fuelTank.rotation.x = Math.PI / 2;
+                fuelTank.scale.set(0.95, 0.68, 1);
+                fuelTank.position.set(0, 0.94, 0.48);
+                chassisGroup.add(fuelTank);
+
+                const tankStripe = new THREE.Mesh(roundBox(0.24, 0.05, 0.96), accentMat);
+                tankStripe.position.set(0, 1.13, 0.48);
+                chassisGroup.add(tankStripe);
+
+                const seatMesh = new THREE.Mesh(roundBox(0.76, 0.18, 1.18), darkMat);
+                seatMesh.position.set(0, 0.88, -0.45);
+                chassisGroup.add(seatMesh);
+
+                const frontFairing = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.05, 12), bodyMat);
+                frontFairing.rotation.x = Math.PI / 2.35;
+                frontFairing.position.set(0, 0.96, 1.32);
+                chassisGroup.add(frontFairing);
+
+                const windScreen = new THREE.Mesh(roundBox(0.62, 0.36, 0.08), glassMat);
+                windScreen.position.set(0, 1.32, 1.14);
+                windScreen.rotation.x = -0.52;
+                chassisGroup.add(windScreen);
+
+                const headLamp = new THREE.Mesh(roundBox(0.44, 0.2, 0.12), lightMat);
+                headLamp.position.set(0, 1.02, 1.76);
+                const tailLamp = new THREE.Mesh(roundBox(0.42, 0.16, 0.12), tailMat);
+                tailLamp.position.set(0, 0.92, -1.42);
+                chassisGroup.add(headLamp, tailLamp);
+            } else {
+                const lowerBody = new THREE.Mesh(roundBox(2.22, 0.5, 4.1), bodyMat);
+                lowerBody.position.y = 0.58;
+                chassisGroup.add(lowerBody);
+
+                const upperDeck = new THREE.Mesh(roundBox(1.94, 0.24, 3.35), bodyMat);
+                upperDeck.position.set(0, 0.86, 0.12);
+                chassisGroup.add(upperDeck);
+
+                const noseCone = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 1.08, 1.15, 16), bodyMat);
+                noseCone.rotation.x = Math.PI / 2;
+                noseCone.scale.set(1.06, 0.54, 1);
+                noseCone.position.set(0, 0.64, 1.88);
+                chassisGroup.add(noseCone);
+
+                const hoodStripe = new THREE.Mesh(roundBox(0.48, 0.04, 1.95), accentMat);
+                hoodStripe.position.set(0, 0.985, 1.05);
+                chassisGroup.add(hoodStripe);
+
+                const frontLip = new THREE.Mesh(roundBox(2.34, 0.14, 0.62), darkMat);
+                frontLip.position.set(0, 0.34, 2.12);
+                chassisGroup.add(frontLip);
+
+                const frontSplitter = new THREE.Mesh(roundBox(2.1, 0.06, 0.26), accentMat);
+                frontSplitter.position.set(0, 0.41, 2.26);
+                chassisGroup.add(frontSplitter);
+
+                [-1.13, 1.13].forEach(sx => {
+                    const sidePod = new THREE.Mesh(roundBox(0.14, 0.34, 1.75), accentMat);
+                    sidePod.position.set(sx, 0.62, -0.05);
+                    chassisGroup.add(sidePod);
+
+                    const intake = new THREE.Mesh(roundBox(0.16, 0.2, 0.65), darkMat);
+                    intake.position.set(sx * 1.01, 0.63, 0.55);
+                    chassisGroup.add(intake);
+                });
+
+                const rearDiffuser = new THREE.Mesh(roundBox(2.16, 0.24, 0.45), darkMat);
+                rearDiffuser.position.set(0, 0.44, -2.02);
+                chassisGroup.add(rearDiffuser);
+            }
+
+            const wheelCol = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 8), darkMat);
+            wheelCol.rotation.x = 0.55;
+            wheelCol.position.set(0, isMoto ? 1.14 : 1.05, isMoto ? 0.88 : 0.38);
+            chassisGroup.add(wheelCol);
+
+            const steeringRim = new THREE.Mesh(
+                isMoto ? roundBox(1.38, 0.08, 0.1) : new THREE.TorusGeometry(0.28, 0.055, 10, 18),
+                accentMat
+            );
+            steeringRim.position.set(0, isMoto ? 1.24 : 1.15, isMoto ? 0.96 : 0.22);
+            if (!isMoto) steeringRim.rotation.x = -0.45;
+            chassisGroup.add(steeringRim);
+
             // === NHÂN VẬT THÚ BÔNG (ĐẦU TO, THÂN TRÒN, MẮT CÚC ÁO, ĐƯỜNG CHỈ MAY, MIẾNG VÁ) ===
             const driverGroup = new THREE.Group();
             driverGroup.position.set(0, isMoto ? 0.94 : 0.92, isMoto ? -0.18 : -0.24);
@@ -2213,15 +2362,15 @@
             driverGroup.add(bellyPatch);
 
             // Đường chỉ may dọc thân trước
-            const centerStitch = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.52, 0.04), stitchMat);
+            const centerStitch = new THREE.Mesh(roundBox(0.035, 0.52, 0.04), stitchMat);
             centerStitch.position.set(0, 0.36, 0.44);
-            driverGroup.add(centerStitch);
+            
 
             // Miếng vá nhỏ hình chữ nhật bên hông ngực
-            const patchBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.05), accentMat);
+            const patchBox = new THREE.Mesh(roundBox(0.18, 0.16, 0.05), accentMat);
             patchBox.position.set(0.24, 0.46, 0.35);
             patchBox.rotation.z = -0.22;
-            driverGroup.add(patchBox);
+            
 
             // Đầu to dễ thương (Chibi plush proportions)
             const headGroup = new THREE.Group();
@@ -2233,16 +2382,16 @@
             headGroup.add(headMesh);
 
             // Đường chỉ may vòng trên đỉnh đầu
-            const headSeam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.92), stitchMat);
+            const headSeam = new THREE.Mesh(roundBox(0.03, 0.05, 0.92), stitchMat);
             headSeam.position.set(0, 0.535, 0);
-            headGroup.add(headSeam);
+            
 
             // Miếng vá vải nhỏ trên má/trán
-            const headPatch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.05), chestStripeMat);
+            const headPatch = new THREE.Mesh(roundBox(0.16, 0.14, 0.05), chestStripeMat);
             headPatch.position.set(-0.32, 0.28, 0.46);
             headPatch.rotation.z = 0.25;
             headPatch.rotation.y = -0.5;
-            headGroup.add(headPatch);
+            
 
             // Đôi mắt cúc áo (4 lỗ / chữ X chỉ khâu)
             const makeButtonEye = (ex) => {
@@ -2250,17 +2399,11 @@
                 eyeGroup.position.set(ex, 0.06, 0.5);
                 eyeGroup.rotation.y = ex > 0 ? 0.28 : -0.28;
 
-                // Đĩa cúc áo tròn
-                const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 16), plushDarkMat);
-                disc.rotation.x = Math.PI / 2;
-                eyeGroup.add(disc);
-
-                // Đường chỉ khâu chữ X màu sáng trên mắt cúc
-                const x1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.06), accentMat);
-                x1.rotation.z = Math.PI / 4;
-                const x2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.06), accentMat);
-                x2.rotation.z = -Math.PI / 4;
-                eyeGroup.add(x1, x2);
+                const bead = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 12), plushDarkMat);
+                bead.scale.z = 0.6;
+                const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                glint.position.set(0.022, 0.025, 0.045);
+                eyeGroup.add(bead, glint);
 
                 return eyeGroup;
             };
@@ -2316,7 +2459,7 @@
                     ear.position.y = 0.36;
                     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), driverSuitMat);
                     tip.position.y = 0.75;
-                    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.56, 0.05), blushMat);
+                    const inner = new THREE.Mesh(roundBox(0.09, 0.56, 0.05), blushMat);
                     inner.position.set(0, 0.36, 0.11);
                     ePivot.add(ear, tip, inner);
                     ePivot.rotation.z = idx === 0 ? 0.18 : -0.18;
@@ -2346,7 +2489,7 @@
                 // Râu mèo bằng chỉ may
                 [-1, 1].forEach(side => {
                     [-0.06, -0.14].forEach(wy => {
-                        const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.02), stitchMat);
+                        const whisker = new THREE.Mesh(roundBox(0.28, 0.02, 0.02), stitchMat);
                         whisker.position.set(side * 0.46, wy, 0.44);
                         whisker.rotation.z = side * (wy === -0.06 ? 0.1 : -0.1);
                         headGroup.add(whisker);
@@ -2382,7 +2525,7 @@
 
             // Mũ (khớp phía trên đầu to của thú bông)
             if (hatStyle === 'sport') {
-                const brimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.42), accentMat);
+                const brimMesh = new THREE.Mesh(roundBox(0.68, 0.08, 0.42), accentMat);
                 brimMesh.position.set(0, 0.28, 0.44);
                 brimMesh.rotation.x = 0.22;
                 headGroup.add(brimMesh);
@@ -2410,7 +2553,7 @@
                 });
             } else if (hatStyle === 'wing_helm') {
                 [-0.5, 0.5].forEach((wx, idx) => {
-                    const wingTip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.26), accentMat);
+                    const wingTip = new THREE.Mesh(roundBox(0.46, 0.14, 0.26), accentMat);
                     wingTip.position.set(wx + (idx === 0 ? -0.1 : 0.1), 0.34, -0.06);
                     wingTip.rotation.z = idx === 0 ? 0.35 : -0.35;
                     wingTip.rotation.y = idx === 0 ? -0.25 : 0.25;
@@ -2432,12 +2575,12 @@
                 scarfCollar.position.set(0, 0.62, 0.02);
                 driverGroup.add(scarfCollar);
 
-                const scarfTail1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.74), accentMat);
+                const scarfTail1 = new THREE.Mesh(roundBox(0.24, 0.1, 0.74), accentMat);
                 scarfTail1.position.set(-0.14, 0.56, -0.52);
                 scarfTail1.rotation.x = -0.22;
                 scarfTail1.rotation.y = -0.14;
 
-                const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.56), bodyMat);
+                const scarfTail2 = new THREE.Mesh(roundBox(0.2, 0.09, 0.56), bodyMat);
                 scarfTail2.position.set(0.14, 0.52, -0.45);
                 scarfTail2.rotation.x = -0.16;
                 scarfTail2.rotation.y = 0.16;
@@ -2464,7 +2607,7 @@
                     headGroup.add(rim, lens);
                 });
             } else if (accStyle === 'jetpack') {
-                const packCase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.28), darkMat);
+                const packCase = new THREE.Mesh(roundBox(0.68, 0.56, 0.28), darkMat);
                 packCase.position.set(0, 0.36, -0.46);
                 driverGroup.add(packCase);
 
@@ -2497,23 +2640,23 @@
             chassisGroup.add(driverGroup);
 
             if (!isMoto && wingStyle !== 'compact') {
-                const wingPostL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.26), darkMat);
+                const wingPostL = new THREE.Mesh(roundBox(0.14, 0.46, 0.26), darkMat);
                 wingPostL.position.set(-0.72, 1.02, -1.78);
-                const wingPostR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.26), darkMat);
+                const wingPostR = new THREE.Mesh(roundBox(0.14, 0.46, 0.26), darkMat);
                 wingPostR.position.set(0.72, 1.02, -1.78);
                 const wingBlade = new THREE.Mesh(
-                    new THREE.BoxGeometry(wingStyle === 'twin' ? 2.48 : 2.36, 0.14, wingStyle === 'twin' ? 0.42 : 0.58),
+                    roundBox(wingStyle === 'twin' ? 2.48 : 2.36, 0.14, wingStyle === 'twin' ? 0.42 : 0.58),
                     bodyMat
                 );
                 wingBlade.position.set(0, 1.32, -1.84);
-                const wingTipL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.62), accentMat);
+                const wingTipL = new THREE.Mesh(roundBox(0.08, 0.38, 0.62), accentMat);
                 wingTipL.position.set(wingStyle === 'twin' ? -1.24 : -1.18, 1.36, -1.84);
-                const wingTipR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.62), accentMat);
+                const wingTipR = new THREE.Mesh(roundBox(0.08, 0.38, 0.62), accentMat);
                 wingTipR.position.set(wingStyle === 'twin' ? 1.24 : 1.18, 1.36, -1.84);
                 chassisGroup.add(wingPostL, wingPostR, wingBlade, wingTipL, wingTipR);
 
                 if (wingStyle === 'twin') {
-                    const upperWing = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.1, 0.34), accentMat);
+                    const upperWing = new THREE.Mesh(roundBox(2.24, 0.1, 0.34), accentMat);
                     upperWing.position.set(0, 1.56, -1.84);
                     chassisGroup.add(upperWing);
                 }
@@ -2521,13 +2664,13 @@
 
             if (!isMoto) {
                 [-0.76, 0.76].forEach(xOff => {
-                    const lampBezel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.14), darkMat);
+                    const lampBezel = new THREE.Mesh(roundBox(0.46, 0.24, 0.14), darkMat);
                     lampBezel.position.set(xOff, 0.68, 2.16);
-                    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.12), lightMat);
+                    const lamp = new THREE.Mesh(roundBox(0.38, 0.18, 0.12), lightMat);
                     lamp.position.set(xOff, 0.68, 2.18);
                     chassisGroup.add(lampBezel, lamp);
 
-                    const tailLamp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.12), tailMat);
+                    const tailLamp = new THREE.Mesh(roundBox(0.48, 0.18, 0.12), tailMat);
                     tailLamp.position.set(xOff, 0.72, -2.14);
                     chassisGroup.add(tailLamp);
                 });
@@ -2643,6 +2786,7 @@
             };
             void boostAuraMat;
 
+            clayify(carGroup);
             return carGroup;
         }
 
@@ -2658,6 +2802,7 @@
             if (scene && activeProjectiles.length > 0) {
                 activeProjectiles.forEach(p => {
                     if (p.mesh) scene.remove(p.mesh);
+                    if (p.marker) scene.remove(p.marker);
                 });
             }
             activeProjectiles = [];
@@ -2698,6 +2843,7 @@
         }
 
         function startRaceSession(list, mode) {
+            setTimeout(() => scene && clayify(scene), 0); // hộp quà mới tạo
             currentMode = mode || 'BOT';
             timeStopGlobalTimer = 0;
             timeStopCasterId = null;
@@ -2849,9 +2995,10 @@
 
         function launchRocketMissile(racer) {
             if (!scene || !racer || !window.THREE) return;
-            const searchRange = racer.heldItem && racer.heldItem.rocketRange ? racer.heldItem.rocketRange : 68;
+            const searchRange = 2000;
             let nearestTarget = null;
             let nearestDist = searchRange;
+            // tên lửa đuổi mục tiêu gần nhất
 
             racers.forEach(other => {
                 if (other === racer) return;
@@ -2909,14 +3056,57 @@
                 vel: initVel,
                 speed: initialSpeed,
                 age: 0,
-                maxAge: 3.4,
+                maxAge: 8,
                 radius: 2.5
             });
         }
 
+        const SPIN_TIME = 1.0;
+        function spinOut(rc) {
+            if (rc.spinOutTimer > 0) return;
+            rc.spinOutTimer = SPIN_TIME;
+            rc.speed *= 0.4;
+            rc.boostTimer = 0;
+        }
+
+        function findNearestEnemy(racer) {
+            let best = null, bestD = Infinity;
+            racers.forEach(o => {
+                if (o === racer || o.finished) return;
+                const d = o.pos.distanceTo(racer.pos);
+                if (d < bestD) { bestD = d; best = o; }
+            });
+            return best;
+        }
+
+        function throwBomb(racer) {
+            if (!scene) return;
+            const flight = 0.9;
+            const target = findNearestEnemy(racer);
+            // nhắm vào chỗ địch sẽ tới nếu đi thẳng, nên lạng lách là né được
+            const aim = target ? target.pos.clone() : racer.pos.clone();
+            const yaw = target ? target.yaw : racer.yaw;
+            const lead = target ? target.speed * flight : 26;
+            aim.x += Math.sin(yaw) * lead;
+            aim.z += Math.cos(yaw) * lead;
+            aim.y = getTrackSampleAtT(getClosestTrackT(aim)).pt.y + 0.3;
+
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 }));
+            const marker = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.2, 32),
+                new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+            marker.rotation.x = -Math.PI / 2;
+            marker.position.copy(aim);
+            const start = racer.pos.clone().add(new THREE.Vector3(0, 1.6, 0));
+            mesh.position.copy(start);
+            scene.add(mesh, marker);
+            activeProjectiles.push({ kind: 'bomb', ownerId: racer.id, mesh, marker, start, aim,
+                pos: start.clone(), age: 0, maxAge: flight + 1, flight, splashRadius: 4.2 });
+        }
+
         function useLocalItem() {
             const local = racers.find(r => r.isLocal);
-            if (!local || gameState !== 'RACING') return;
+            if (!local || gameState !== 'RACING' || local.spinOutTimer > 0 || local.stunTimer > 0) return;
 
             if (!local.heldItem) {
                 showToast('Chưa có item — hãy chạy qua Hộp Quà Bí Ẩn (?)');
@@ -2926,47 +3116,13 @@
             const item = local.heldItem;
             local.heldItem = hasAnyInfiniteCheat() ? getActiveCheatItemTemplate() : null;
 
-            if (item.dropKind) {
-                spawnDroppedHazard(local, item.dropKind);
-                local.isSpeedBoostWheelie = false;
-                local.boostTimer = Math.max(local.boostTimer, item.boostTime || 0.6);
-                local.boostSpeed = Math.max(local.boostSpeed, item.boostSpeed || 68);
-                local.speed = Math.max(local.speed, (item.boostSpeed || 68) * 0.8);
-                spawnItemUseEffects(local, item);
+            if (item.dropKind || item.id === 'rocket_homing') {
+                if (item.id === 'bomb') throwBomb(local);
+                else if (item.id === 'banana') spawnDroppedHazard(local, 'banana');
+                else launchRocketMissile(local);
                 soundFX.playItemUse();
                 updateItemHud();
-                showToast(item.dropKind === 'banana' ? 'Đã thả 🍌 Vỏ Chuối!' : 'Đã thả 💣 Bom Nổ!');
-                return;
-            }
-
-            if (item.id === 'rocket_homing') {
-                const dashDist = item.dashDist || 10.5;
-                const fwdX = Math.sin(local.yaw);
-                const fwdZ = Math.cos(local.yaw);
-                local.pos.x += fwdX * dashDist;
-                local.pos.z += fwdZ * dashDist;
-                const curT = getClosestTrackT(local.pos);
-                const sNow = getTrackSampleAtT(curT);
-                const halfRoad = ROAD_WIDTH * 0.5 - 1.45;
-                if (sNow && sNow.rampInfo && !sNow.rampInfo.isAirGap) {
-                    const rel = local.pos.clone().sub(sNow.pt);
-                    const lat = rel.dot(sNow.right);
-                    if (Math.abs(lat) > halfRoad) {
-                        const clamped = sNow.pt.clone().addScaledVector(sNow.right, Math.sign(lat) * (halfRoad - 0.15));
-                        local.pos.x = clamped.x;
-                        local.pos.z = clamped.z;
-                    }
-                    local.pos.y = Math.max(local.pos.y, sNow.pt.y + 0.08);
-                }
-                local.isSpeedBoostWheelie = false;
-                local.boostTimer = Math.max(local.boostTimer, item.boostTime || 0.75);
-                local.boostSpeed = Math.max(local.boostSpeed, item.boostSpeed || 78);
-                local.speed = Math.max(local.speed, 74);
-                launchRocketMissile(local);
-                spawnItemUseEffects(local, item);
-                soundFX.playItemUse();
-                updateItemHud();
-                showToast('🚀 Lướt ngắn & phóng Rocket khóa mục tiêu!');
+                showToast('Đã dùng: ' + item.label);
                 return;
             }
 
@@ -3007,7 +3163,7 @@
                     const dist = other.pos.distanceTo(local.pos);
                     if (dist <= item.shockRadius) {
                         other.speed = Math.max(12, other.speed * 0.45);
-                        other.spinOutTimer = Math.max(other.spinOutTimer || 0, 0.75);
+                        spinOut(other);
                         const pushDir = other.pos.clone().sub(local.pos).setY(0).normalize();
                         other.pos.addScaledVector(pushDir, 3.2);
                         spawnHitSparkEffect(other.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xf97316);
@@ -3161,8 +3317,7 @@
                             const rc = racers[r];
                             if (rc.id === proj.ownerId && proj.age < 1.1) continue;
                             if (rc.pos.distanceTo(proj.pos) <= proj.radius) {
-                                rc.speed = Math.max(8, rc.speed * 0.35);
-                                rc.spinOutTimer = Math.max(rc.spinOutTimer || 0, 0.95);
+                                spinOut(rc);
                                 spawnHitSparkEffect(rc.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xfacc15);
                                 if (rc.isLocal) showToast('🍌 Trượt vỏ chuối — trật bánh!');
                                 removeProj = true;
@@ -3170,33 +3325,19 @@
                             }
                         }
                     } else if (proj.kind === 'bomb') {
-                        proj.mesh.rotation.y += dt * 3.0;
-                        let triggered = false;
-                        for (let r = 0; r < racers.length; r++) {
-                            const rc = racers[r];
-                            if (rc.id === proj.ownerId && proj.age < 1.2) continue;
-                            if (rc.pos.distanceTo(proj.pos) <= proj.radius) {
-                                triggered = true;
-                                break;
-                            }
-                        }
-                        if (triggered || proj.age >= proj.maxAge - 0.1) {
+                        const k = Math.min(1, proj.age / proj.flight);
+                        proj.mesh.position.lerpVectors(proj.start, proj.aim, k);
+                        proj.mesh.position.y += Math.sin(k * Math.PI) * 7;
+                        if (k >= 1) {
                             racers.forEach(rc => {
-                                if (rc.id === proj.ownerId && proj.age < 1.2) return;
-                                const dist = rc.pos.distanceTo(proj.pos);
-                                if (dist <= proj.splashRadius) {
-                                    rc.speed = Math.max(8, rc.speed * 0.32);
-                                    rc.spinOutTimer = Math.max(rc.spinOutTimer || 0, 0.95);
-                                    const push = rc.pos.clone().sub(proj.pos).setY(0).normalize();
-                                    rc.pos.addScaledVector(push, 3.6);
-                                }
+                                if (rc.id !== proj.ownerId && rc.pos.distanceTo(proj.aim) <= proj.splashRadius) spinOut(rc);
                             });
-                            spawnHitSparkEffect(proj.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xf97316);
+                            spawnHitSparkEffect(proj.aim.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xf97316);
                             removeProj = true;
                         }
                     } else if (proj.kind === 'rocket') {
                         let target = proj.targetRacer;
-                        if (!target || target.pos.distanceTo(proj.pos) > (proj.searchRange || 68)) {
+                        if (!target || target.pos.distanceTo(proj.pos) > (proj.searchRange || 68) || target.finished) {
                             let bestD = proj.searchRange || 68;
                             target = null;
                             racers.forEach(rc => {
@@ -3242,8 +3383,7 @@
                             const rc = racers[r];
                             if (rc.id === proj.ownerId && proj.age < 0.12) continue;
                             if (rc.pos.distanceTo(proj.pos) <= proj.radius) {
-                                rc.speed = Math.max(8, rc.speed * 0.35);
-                                rc.spinOutTimer = Math.max(rc.spinOutTimer || 0, 1.05);
+                                spinOut(rc);
                                 const knockDir = proj.vel.clone().setY(0).normalize();
                                 rc.pos.addScaledVector(knockDir, 2.8);
                                 spawnHitSparkEffect(rc.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xef4444);
@@ -3263,6 +3403,7 @@
                     if (scene && proj.mesh) {
                         scene.remove(proj.mesh);
                     }
+                    if (scene && proj.marker) scene.remove(proj.marker);
                     activeProjectiles.splice(i, 1);
                 }
             }
@@ -3396,9 +3537,10 @@
 
                     if (racer.spinOutTimer > 0) {
                         racer.spinOutTimer = Math.max(0, racer.spinOutTimer - dt);
-                        racer.yaw += dt * 11.5;
                         steer = 0;
-                        throttle = Math.min(throttle, 0.25);
+                        throttle = 0;
+                        racer.boostTimer = 0;
+                        racer.speed *= Math.exp(-5 * dt);
                     }
 
                     const ud = racer.mesh && racer.mesh.userData;
@@ -3493,16 +3635,27 @@
 
                         if (Math.abs(lateralOffset) > halfRoad) {
                             const wallSign = Math.sign(lateralOffset);
-                            const clampedLat = wallSign * (halfRoad - 0.55);
-                            const correctedPt = sampleNow.pt.clone().addScaledVector(sampleNow.right, clampedLat);
-                            racer.pos.x = correctedPt.x;
-                            racer.pos.z = correctedPt.z;
+                            const right = sampleNow.right;
+                            const over = lateralOffset - wallSign * halfRoad;
+                            racer.pos.x -= right.x * over;
+                            racer.pos.z -= right.z * over;
 
-                            const trackYaw = Math.atan2(sampleNow.tan.x, sampleNow.tan.z);
-                            racer.yaw = trackYaw;
-                            racer.wallPushVx = 0;
-                            racer.wallPushVz = 0;
-                            racer.speed = Math.min(racer.speed, 62);
+                            const into = (Math.sin(racer.yaw) * right.x + Math.cos(racer.yaw) * right.z)
+                                * wallSign * (racer.speed >= 0 ? 1 : -1);
+                            if (into > 0) {
+                                let along = Math.atan2(sampleNow.tan.x, sampleNow.tan.z);
+                                if (Math.cos(along - racer.yaw) < 0) along += Math.PI;
+                                const diff = Math.atan2(Math.sin(along - racer.yaw), Math.cos(along - racer.yaw));
+                                racer.yaw += diff * Math.min(1, dt * 6);
+                                if (into > 0.35 && !racer.touchingWall) {
+                                    racer.wallPushVx = -right.x * wallSign * 7;
+                                    racer.wallPushVz = -right.z * wallSign * 7;
+                                    racer.speed *= 0.8;
+                                }
+                            }
+                            racer.touchingWall = true;
+                        } else if (Math.abs(lateralOffset) < halfRoad - 0.4) {
+                            racer.touchingWall = false;
                         }
                     }
 
@@ -3594,13 +3747,15 @@
                                 updateItemHud();
                                 showToast('Nhận được: ' + (racer.heldItem ? racer.heldItem.label : picked.label) + ' (Bấm ITEM để dùng)');
                             } else if (racer.isBot && Math.random() < 0.65) {
-                                if (picked.id === 'rocket_homing') {
-                                    launchRocketMissile(racer);
-                                } else if (picked.dropKind && racer.grounded && Math.random() < 0.35) {
-                                    spawnDroppedHazard(racer, picked.dropKind);
-                                } else {
+                                if (picked.id === 'rocket_homing') launchRocketMissile(racer);
+                                else if (picked.id === 'bomb') throwBomb(racer);
+                                else if (picked.id === 'banana') spawnDroppedHazard(racer, 'banana');
+                                else {
                                     racer.boostTimer = picked.boostTime;
                                     racer.boostSpeed = picked.boostSpeed;
+                                    if (picked.shockRadius > 0) racers.forEach(o => {
+                                        if (o !== racer && o.pos.distanceTo(racer.pos) <= picked.shockRadius) spinOut(o);
+                                    });
                                 }
                                 racer.heldItem = null;
                             }
@@ -3633,7 +3788,7 @@
 
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
-                        racer.mesh.rotation.y = racer.yaw;
+                        racer.mesh.rotation.y = racer.yaw + (racer.spinOutTimer > 0 ? Math.PI * 2 * (1 - racer.spinOutTimer / SPIN_TIME) : 0);
                         const targetPitch = racer.grounded
                             ? -Math.atan(Math.max(-0.55, Math.min(0.68, slopeY))) * 0.92
                             : Math.max(-0.52, Math.min(0.58, -racer.vy * 0.032));
@@ -3696,6 +3851,21 @@
                                 });
                             }
                         }
+                    }
+
+                    if (ud && ud.driverGroup) {
+                        const t = Math.floor(nowSec * 12) / 12; // nhịp 12 hình/giây
+                        if (racer.grounded && racer.wasAir) racer.squash = 1;
+                        racer.wasAir = !racer.grounded;
+                        racer.squash = Math.max(0, (racer.squash || 0) - dt * 3.5);
+                        const bob = Math.sin(t * 14) * 0.025 * Math.min(1, Math.abs(racer.speed) / 30);
+                        const q = racer.squash * 0.22;
+                        ud.driverGroup.scale.set(1 + q - bob, 1 - q + bob, 1 + q - bob);
+                        ud.earPivots.forEach((e, i) => { e.rotation.x = Math.sin(t * 11 + i) * 0.14 - Math.abs(racer.speed) * 0.003; });
+                        ud.armGroups.forEach((arm, i) => {
+                            const cheer = racer.finished || racer.boostTimer > 0;
+                            arm.rotation.x = cheer ? -1.5 + Math.sin(t * 16 + i * 3) * 0.3 : 0;
+                        });
                     }
 
                     if (racer.isLocal && currentMode === 'MULTIPLAYER' && (racer.finished || Math.random() < 0.45)) {
@@ -3972,8 +4142,16 @@
             if (charSelect) {
                 charSelect.addEventListener('change', () => {
                     playerProfile.characterType = charSelect.value;
+                    playerProfile.driverColor = { bear: '#c68642', bunny: '#fbcfe8', cat: '#fed7aa', duck: '#fde047', panda: '#f8fafc', dino: '#4ade80' }[charSelect.value] || '#c68642';
                     refreshGaragePreview();
                 });
+            }
+
+            const applyCheatBtn = document.getElementById('btn-apply-cheat');
+            const cheatInput = document.getElementById('cheat-code-input');
+            if (applyCheatBtn && cheatInput) {
+                applyCheatBtn.addEventListener('click', () => applyCheatCode(cheatInput.value));
+                cheatInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyCheatCode(cheatInput.value); });
             }
 
             const disableCheatBtn = document.getElementById('btn-disable-cheat');
@@ -4245,5 +4423,316 @@
             bootGame();
         }
     </script>
+<style>
+#main-menu{padding:0!important;align-items:stretch!important}
+#main-menu .glass-panel{transform:none;max-width:none!important;width:100%;min-height:100%;margin:0!important;border-radius:0!important;box-shadow:none!important;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-content:start}
+.hub h3{font-weight:900;color:#5a3522;margin:14px 0 6px}
+.hub .row{display:flex;flex-wrap:wrap;gap:8px}
+.hub button{background:#8a6a4c;color:#fff4e0;padding:12px 14px;font-weight:800}
+.hub button.on{background:#b5524a}
+.hub input{padding:10px;flex:1;min-width:120px}
+#invite{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;background:#d8c5a6;padding:14px;border-radius:20px;display:none}
+</style>
+<div id="login" style="position:fixed;inset:0;z-index:90;background:#4d3022;display:flex;align-items:center;justify-content:center">
+<div class="hub" style="background:#d8c5a6;padding:24px;border-radius:30px;width:min(360px,90vw);display:flex;flex-direction:column;gap:12px">
+<h3>Đăng nhập Gấu Bông Grand Prix</h3><input id="lg-name" placeholder="Tên tài khoản" autocomplete="username"><input id="lg-pass" type="password" placeholder="Mật khẩu (từ 4 ký tự)">
+<button id="lg-go">Đăng nhập / Tạo tài khoản</button><button id="lg-guest">👻 Chơi khách (không lưu)</button><small>Tài khoản lưu trên máy này. Đừng dùng mật khẩu quan trọng.</small></div></div>
+<div id="invite"><b></b> <button id="inv-yes">✅ Vào</button> <button id="inv-no">✖</button></div>
+<script>
+(() => {
+const $ = q => document.querySelector(q);
+const fresh = () => ({ uid: Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', owned: [], friends: [], best: {}, chests: 0, shards: 0 });
+let save = fresh(), key = '';
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
+const accounts = read('gbgp_acc', {});
+const store = () => { if (!key) return; accounts[key].data = save; try { localStorage.setItem('gbgp_acc', JSON.stringify(accounts)); localStorage.setItem('gbgp_last', JSON.stringify(key)); } catch (_) {} };
+const hash = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
+const SPECIAL = 'treasure';
+MAPS_CONFIG[SPECIAL] = { ...MAPS_CONFIG.sky_ramps, id: SPECIAL, name: '🎄 Làng Tuyết Noel', skyColor: 0x243a5e, fogColor: 0x5a7092, grassColor: 0xb7c7d6, roadColor: 0x66707c };
+let snow = null;
+const baseWorld = rebuildWorldForMap;
+rebuildWorldForMap = id => {
+  baseWorld(id);
+  if (snow) { scene.remove(snow); snow = null; }
+  if (currentMapId !== SPECIAL || !scene) return;
+  const part = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c })); m.position.set(x, y, z); worldGroup.add(m); };
+  for (let i = 0; i < 24; i++) { // cây thông Noel ven đường
+    const p = getTrackSampleAtT(i / 24 + 0.02), q = p.pt.clone().addScaledVector(p.right, (i % 2 ? 1 : -1) * (ROAD_WIDTH * 0.5 + 7));
+    if (!isClearOfTrack(q.x, q.z, ROAD_WIDTH * 0.5 + 5)) continue;
+    [0, 1, 2].forEach(n => part(new THREE.ConeGeometry(2.8 - n * 0.7, 2.6, 10), 0x1f5c3d, q.x, q.y + 1.8 + n * 1.4, q.z));
+    part(new THREE.OctahedronGeometry(0.6), 0xffd23f, q.x, q.y + 6.4, q.z);
+    [-1, 1].forEach(d => part(new THREE.SphereGeometry(0.3, 8, 8), i % 3 ? 0xd62f2f : 0xffd23f, q.x + d * 1.5, q.y + 2.2, q.z + 1));
+  }
+  const pos = []; for (let i = 0; i < 1800; i++) pos.push(Math.random() * 500 - 210, Math.random() * 60, Math.random() * 420 - 210);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  snow = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.45 })); scene.add(snow);
+};
+(function fall() {
+  requestAnimationFrame(fall);
+  if (!snow) return;
+  const a = snow.geometry.attributes.position;
+  for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) < 0 ? 60 : a.getY(i) - 0.08);
+  a.needsUpdate = true;
+})();
+function enter(k) {
+  key = k; save = { ...fresh(), ...accounts[k].data };
+  playerProfile.name = save.name; playerProfile.characterType = 'bear';
+  $('#player-name-input').value = save.name;
+  $('#login').style.display = 'none';
+  store(); options(); draw(); online();
+}
+function login() {
+  const name = $('#lg-name').value.trim().slice(0, 20), pass = $('#lg-pass').value;
+  if (!name || pass.length < 4) return showToast('Nhập tên và mật khẩu từ 4 ký tự');
+  const k = 'u:' + name.toLowerCase(), h = hash(k + pass);
+  if (accounts[k] && accounts[k].pass !== h) return showToast('Sai mật khẩu');
+  if (!accounts[k]) { // tài khoản đầu tiên nhận lại dữ liệu bản cũ
+    const old = Object.keys(accounts).length ? {} : read('gbgp', {});
+    accounts[k] = { pass: h, data: { ...fresh(), ...old, name } };
+  }
+  $('#lg-pass').value = '';
+  enter(k);
+}
+let gameMode = 'gp';
+
+const LIMITED = {
+  gold: { name: '🎅 Gấu Ông Già Noel', base: 'bear', fur: 0xb8322c },
+  galaxy: { name: '🦌 Thỏ Tuần Lộc', base: 'bunny', fur: 0x8b5a34 },
+  lucky: { name: '⛄ Mèo Người Tuyết', base: 'cat', fur: 0xeef4f8 }
+};
+const baseMesh = createCarMesh;
+createCarMesh = function (color, o = {}) {
+  const lim = LIMITED[o.characterType], cargo = o.vehicleType === 'bagac', tub = o.vehicleType === 'bontam';
+  const car = baseMesh(color, { ...o, characterType: lim ? lim.base : o.characterType,
+    vehicleType: cargo || tub ? 'kart' : o.vehicleType, wingStyle: cargo || tub ? 'compact' : o.wingStyle });
+  const u = car.userData;
+  const M = c => new THREE.MeshStandardMaterial({ color: c });
+  const add = (parent, geo, c, x, y, z) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); parent.add(m); return m; };
+  if (lim) {
+    const furHex = { bear: '9a5f32', bunny: 'fbcfe8', cat: 'fed7aa' }[lim.base];
+    const ref = new THREE.Color('#' + furHex); ref.offsetHSL(0, -0.08, -0.03);
+    u.driverGroup.traverse(m => {
+      const h = m.material && m.material.color && m.material.color.getHexString();
+      if (h === furHex || h === ref.getHexString()) { m.material = m.material.clone(); addGrain(m.material); m.material.color.set(lim.fur); }
+    });
+    const d = u.driverGroup, ball = r => new THREE.SphereGeometry(r, 12, 10);
+    const k = o.characterType;
+    if (k === 'gold') { // mũ đỏ viền bông và râu trắng
+      add(d, new THREE.ConeGeometry(0.42, 0.7, 16), 0xc0262c, 0, 1.82, 0);
+      add(d, new THREE.TorusGeometry(0.4, 0.1, 8, 20), 0xffffff, 0, 1.5, 0).rotation.x = Math.PI / 2;
+      add(d, ball(0.14), 0xffffff, 0, 2.2, 0);
+      [-0.2, 0, 0.2].forEach(x => add(d, ball(0.17), 0xffffff, x, 0.72 - (x ? 0 : 0.08), 0.46));
+    } else if (k === 'galaxy') { // gạc và mũi đỏ
+      [-1, 1].forEach(x => { add(d, roundBox(0.09, 0.6, 0.09), 0xd9b98a, x * 0.45, 1.7, 0).rotation.z = -x * 0.45;
+        add(d, roundBox(0.34, 0.08, 0.08), 0xd9b98a, x * 0.62, 1.78, 0); });
+      add(d, ball(0.12), 0xe02424, 0, 0.95, 0.63);
+    } else { // mũ đen, khăn đỏ, mũi cà rốt
+      add(d, new THREE.CylinderGeometry(0.42, 0.42, 0.08, 16), 0x202830, 0, 1.56, 0);
+      add(d, new THREE.CylinderGeometry(0.28, 0.28, 0.4, 16), 0x202830, 0, 1.8, 0);
+      add(d, new THREE.TorusGeometry(0.4, 0.11, 8, 20), 0xc0262c, 0, 0.66, 0).rotation.x = Math.PI / 2;
+      add(d, new THREE.ConeGeometry(0.08, 0.36, 8), 0xf08a24, 0, 0.98, 0.72).rotation.x = Math.PI / 2;
+    }
+  }
+  if (cargo || tub) {
+    u.chassisGroup.children.slice().forEach(c => { if (c !== u.driverGroup && !u.exhaustPipes.includes(c)) u.chassisGroup.remove(c); });
+    const g = u.chassisGroup;
+    if (cargo) {
+      add(g, roundBox(2.2, 0.25, 2.2), 0x6b4a36, 0, 0.7, -1);
+      [-1.05, 1.05].forEach(x => add(g, roundBox(0.12, 0.55, 2.2), color, x, 1.05, -1));
+      add(g, roundBox(2.2, 0.55, 0.12), color, 0, 1.05, -2.05);
+      [-0.55, 0.55].forEach(x => add(g, roundBox(0.7, 0.65, 0.7), 0xb8894e, x, 1.15, -1.5));
+      add(g, roundBox(0.3, 0.25, 2.2), color, 0, 0.8, 0.9);
+      add(g, roundBox(1.5, 0.1, 0.12), 0x333333, 0, 1.45, 0.75);
+      add(g, roundBox(0.14, 0.8, 0.14), 0x333333, 0, 1.05, 0.8);
+      const [f, hidden] = u.frontSteerPivots; f.position.set(0, 0.54, 1.9); hidden.visible = false;
+    } else {
+      add(g, roundBox(2.1, 0.25, 3.6), 0xe8e2d6, 0, 0.6, 0);
+      [-1, 1].forEach(x => add(g, roundBox(0.25, 0.9, 3.6), 0xe8e2d6, x, 1.05, 0));
+      [-1.75, 1.75].forEach(z => add(g, roundBox(2.1, 0.9, 0.25), 0xe8e2d6, 0, 1.05, z));
+      for (let i = 0; i < 9; i++) add(g, new THREE.SphereGeometry(0.2 + (i % 3) * 0.08, 10, 8), 0xdff3ff, (i % 3 - 1) * 0.6, 1.4, 0.6 + Math.floor(i / 3) * 0.4);
+    }
+  }
+  if (lim || cargo || tub) clayify(car);
+  return car;
+};
+
+const baseStart = startRaceSession;
+startRaceSession = (list, mode) => baseStart(mode === 'BOT' && gameMode === 'time' ? list.slice(0, 1) : list, mode);
+setInterval(() => { if (gameMode === 'chaos' && currentMode === 'BOT') luckyBlocks.forEach(b => b.respawnTimer = Math.min(b.respawnTimer, 0.6)); }, 300);
+const baseFinish = finishRaceSession;
+finishRaceSession = () => {
+  baseFinish();
+  const me = racers.find(r => r.isLocal); if (!me) return;
+  if (gameMode === 'time' && currentMode === 'BOT') {
+    const old = save.best[currentMapId];
+    if (!old || me.finishTime < old) save.best[currentMapId] = me.finishTime;
+  }
+  if (currentMapId === SPECIAL && currentMode === 'BOT' && gameMode !== 'time') {
+    if (hasAnyInfiniteCheat()) showToast('Đang bật cheat nên không có hòm');
+    else if (getSortedStandings()[0] === me && me.finishTime <= 300) { save.chests++; showToast('🎁 Thắng thử thách! +1 hòm vào Kho đồ'); }
+    else showToast('Cần về nhất trong 5 phút mới có hòm');
+  }
+  store(); draw();
+};
+
+const panel = $('#main-menu .glass-panel');
+const left = document.createElement('div'); left.append(...panel.childNodes);
+const hub = document.createElement('div'); hub.className = 'hub';
+panel.append(left, hub);
+const el = (tag, parent, text, fn) => { const e = document.createElement(tag); if (text) e.textContent = text; if (fn) e.onclick = fn; parent.append(e); return e; };
+
+let me = null;
+function online() {
+  if (!window.Peer || me) return;
+  me = new Peer('GBGP-U-' + save.uid);
+  me.on('connection', c => c.on('data', d => {
+    if (!d || d.type !== 'INVITE') return;
+    const box = $('#invite'); box.style.display = 'block';
+    box.querySelector('b').textContent = String(d.name).slice(0, 20) + ' mời bạn đua!';
+    $('#inv-yes').onclick = () => { box.style.display = 'none'; if (!save.friends.some(f => f.id === d.id)) { save.friends.push({ id: d.id, name: d.name }); store(); draw(); } mpManager.joinRoom(d.code); };
+    $('#inv-no').onclick = () => box.style.display = 'none';
+  }));
+  me.on('error', () => showToast('Không liên lạc được (bạn bè có thể đang offline)'));
+}
+function invite(friend) {
+  online(); if (!me) return showToast('Chưa kết nối được mạng');
+  if (!mpManager.isHost || !mpManager.roomCode) mpManager.createRoom();
+  const c = me.connect('GBGP-U-' + friend.id);
+  c.on('open', () => { c.send({ type: 'INVITE', id: save.uid, name: save.name || playerProfile.name, code: mpManager.roomCode }); showToast('Đã mời ' + friend.name); });
+}
+
+const COST = 300;
+let last = '';
+function openChest() {
+  if (save.chests < 1) return showToast('Chưa có hòm');
+  save.chests--;
+  const left = Object.keys(LIMITED).filter(k => !save.owned.includes(k));
+  if (left.length && Math.random() < 0.05) {
+    const k = left[Math.floor(Math.random() * left.length)];
+    save.owned.push(k); last = '🎉 Trúng skin ' + LIMITED[k].name + '!';
+  } else {
+    const n = 5 + Math.floor(Math.random() * 26);
+    save.shards += n; last = `Đền bù ${n} mảnh 🧩`;
+  }
+  store(); options(); draw(); showToast(last);
+}
+function lobbyFriends() {
+  let box = $('#lobby-friends');
+  if (!box) { box = document.createElement('div'); box.id = 'lobby-friends'; box.className = 'hub'; $('#lobby-screen > div').append(box); }
+  box.textContent = '';
+  if (!mpManager.isHost) return;
+  el('h3', box, save.friends.length ? '📨 Mời bạn bè' : 'Chưa có bạn bè, hãy kết bạn ở sảnh');
+  const r = el('div', box); r.className = 'row';
+  save.friends.forEach(f => el('button', r, 'Mời ' + f.name, () => invite(f)));
+}
+const baseLobby = mpManager.renderLobby;
+mpManager.renderLobby = function () { baseLobby.call(this); lobbyFriends(); };
+let view = '';
+function draw() {
+  hub.textContent = '';
+  const top = el('div', hub); top.className = 'top';
+  el('div', top, `👤 ${save.name}  •  ID ${save.uid}`);
+  const icons = el('div', top); icons.className = 'row';
+  el('button', icons, '🎄 Sự kiện', () => { view = 'event'; draw(); }).className = 'ev';
+  el('button', icons, '🎒 Túi đồ', () => { view = 'bag'; draw(); });
+  el('h3', hub, 'Chế độ chơi');
+  const modes = el('div', hub); modes.className = 'row cards';
+  [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ'], ['chaos', '🎁 Loạn vật phẩm']].forEach(([k, n]) => {
+    el('button', modes, n, () => { gameMode = k; draw(); $('[id*="bot"]').click(); }).className = gameMode === k ? 'on' : '';
+  });
+  el('h3', hub, 'Bạn bè');
+  const add = el('div', hub); add.className = 'row';
+  const inp = el('input', add); inp.placeholder = 'Nhập ID của bạn bè';
+  el('button', add, 'Kết bạn', () => {
+    const id = inp.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,8}$/.test(id) || id === save.uid) return showToast('ID không hợp lệ');
+    if (!save.friends.some(f => f.id === id)) save.friends.push({ id, name: 'Bạn ' + id });
+    store(); draw();
+  });
+  save.friends.forEach(f => { const r = el('div', hub); r.className = 'row'; el('button', r, '📨 Mời ' + f.name, () => invite(f)); el('button', r, 'Xóa', () => { save.friends = save.friends.filter(x => x !== f); store(); draw(); }); });
+  el('button', hub, key ? 'Đăng xuất' : 'Đăng nhập (mất đồ đang có của khách)', () => { try { localStorage.removeItem('gbgp_last'); } catch (_) {} location.reload(); });
+  drawModal();
+}
+function drawModal() {
+  let m = $('#modal');
+  if (!m) { m = el('div', document.body); m.id = 'modal'; }
+  m.style.display = view ? 'flex' : 'none'; m.textContent = '';
+  if (!view) return;
+  const box = el('div', m); box.className = 'hub box ' + view;
+  const head = el('div', box); head.className = 'top';
+  el('h3', head, view === 'bag' ? '🎒 Túi đồ' : '🎄 Sự kiện Giáng Sinh');
+  el('button', head, '✕', () => { view = ''; draw(); });
+  const use = k => { playerProfile.characterType = k; options(); draw(); showToast('Đã trang bị'); };
+  if (view === 'bag') {
+    const items = [];
+    if (save.chests) items.push(['🎁', 'Hòm x' + save.chests, openChest]);
+    if (save.shards) items.push(['🧩', 'Mảnh x' + save.shards, () => { view = 'event'; draw(); }]);
+    save.owned.forEach(k => LIMITED[k] && items.push([LIMITED[k].name.split(' ')[0], LIMITED[k].name.slice(LIMITED[k].name.indexOf(' ') + 1), () => use(k)]));
+    const grid = el('div', box); grid.className = 'grid6';
+    for (let i = 0; i < Math.max(18, items.length); i++) {
+      const it = items[i], c = el('button', grid, '', it && it[2]);
+      c.className = it ? 'slot' : 'slot empty';
+      if (it) { el('b', c, it[0]); el('small', c, it[1]); }
+    }
+    if (save.chests) el('small', box, 'Bấm vào hòm để mở: 5% ra skin, còn lại 5–30 mảnh.');
+    if (save.owned.length) el('button', box, 'Dùng thú thường', () => use('bear'));
+  } else {
+    el('div', box, 'Về nhất ở Làng Tuyết trong 5 phút để nhận 1 hòm quà.');
+    el('button', box, '❄️ Vào Làng Tuyết Noel', () => { view = ''; gameMode = 'gp'; draw(); rebuildWorldForMap(SPECIAL); $('[id*="bot"]').click(); }).className = 'on';
+    el('h3', box, `Đổi quà • ${save.shards}/${COST} 🧩`);
+    const shop = el('div', box); shop.className = 'row cards';
+    Object.entries(LIMITED).forEach(([k, v]) => {
+      const has = save.owned.includes(k);
+      el('button', shop, v.name + (has ? ' ✔' : ` • ${COST}🧩`), () => {
+        if (!has) { if (save.shards < COST) return showToast('Chưa đủ mảnh'); save.shards -= COST; save.owned.push(k); store(); }
+        use(k);
+      });
+    });
+  }
+  if (last) el('div', box, last);
+}
+function options() {
+  const addOpt = (sel, v, t) => { const s = $(sel); if (s && !s.querySelector(`[value="${v}"]`)) s.add(new Option(t, v)); };
+  addOpt('#garage-vehicle-select', 'bagac', '🛺 Xe Ba Gác');
+  addOpt('#garage-vehicle-select', 'bontam', '🛁 Xe Bồn Tắm');
+  save.owned.forEach(k => LIMITED[k] && addOpt('#garage-character-select', k, LIMITED[k].name));
+}
+addEventListener('DOMContentLoaded', () => {
+  const name = $('#player-name-input');
+  if (save.name && name) name.value = playerProfile.name = save.name;
+  if (name) name.addEventListener('change', () => { save.name = name.value.trim().slice(0, 20); store(); draw(); });
+  const map = $('#map-select');
+  map.add(new Option(MAPS_CONFIG[SPECIAL].name, SPECIAL));
+  $('#lg-go').onclick = login;
+  $('#lg-guest').onclick = () => { // key rỗng nên store() không ghi gì
+    key = ''; save = { ...fresh(), name: 'Khách ' + Math.floor(Math.random() * 900 + 100) };
+    playerProfile.name = $('#player-name-input').value = save.name;
+    $('#login').style.display = 'none';
+    options(); draw(); online();
+  };
+  $('#lg-pass').onkeydown = e => { if (e.key === 'Enter') login(); };
+  const k = read('gbgp_last', '');
+  if (accounts[k]) enter(k);
+});
+})();
+</script>
+<style>
+#main-menu .glass-panel{background:linear-gradient(135deg,#141a2e,#222c4a 60%,#1b3d4a)!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:28px}
+#main-menu [class*="text-slate"],#main-menu h1,.hub,.hub h3{color:#eef2ff!important;text-shadow:none!important}
+#main-menu button,#main-menu input,#main-menu select,.hub button,.hub input,#lg-go,#lg-guest{box-shadow:none!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:14px!important;transform:none!important;filter:none!important}
+#main-menu input,#main-menu select,.hub input{background:rgba(255,255,255,.08)!important;color:#fff!important}
+#main-menu option{color:#111}
+#main-menu button[id*="bot"]{background:linear-gradient(90deg,#ff6b4a,#ff3d77)!important;color:#fff!important}
+.hub button{background:rgba(255,255,255,.1);color:#fff}
+.hub button.on,.hub button.ev{background:linear-gradient(135deg,#c8323c,#1f7a4d)}
+.hub .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hub .cards button{flex:1;min-width:140px;min-height:76px}
+#modal{position:fixed;inset:0;z-index:80;background:rgba(5,8,18,.75);align-items:center;justify-content:center}
+.box{width:min(620px,94vw);max-height:88vh;overflow:auto;background:#1c2440;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.box.event{background:linear-gradient(160deg,#5c1620,#123b2c);border:3px solid #e9d8a6}
+.grid6{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.hub .slot{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+.slot b{font-size:30px}.hub .slot.empty{background:rgba(0,0,0,.25);border-style:dashed!important}
+</style>
 </body>
 </html>
