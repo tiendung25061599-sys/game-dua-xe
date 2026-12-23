@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Gấu Bông Grand Prix 3D • Hộp Quà Bí Ẩn &amp; Garage</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -411,20 +411,6 @@
                     </div>
                 </div>
 
-                <div class="mb-2.5">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
-                        Màu viền áo người lái
-                    </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-slate-900 chest-swatch" data-cstripe="#ffffff" style="background:#ffffff"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent chest-swatch" data-cstripe="#facc15" style="background:#facc15"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent chest-swatch" data-cstripe="#38bdf8" style="background:#38bdf8"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent chest-swatch" data-cstripe="#ef4444" style="background:#ef4444"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent chest-swatch" data-cstripe="#22c55e" style="background:#22c55e"></button>
-                        <button type="button" class="w-7 h-7 rounded-full border-2 border-transparent chest-swatch" data-cstripe="#a855f7" style="background:#a855f7"></button>
-                    </div>
-                </div>
-
                 <div class="grid grid-cols-2 gap-2.5 mb-3">
                     <div>
                         <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
@@ -549,6 +535,7 @@
             </div>
 
             <div id="touch-actions" class="interactive">
+                <button id="btn-drift" type="button">DRIFT</button>
                 <button id="btn-item-use" type="button" aria-label="Item"></button>
             </div>
         </div>
@@ -573,7 +560,7 @@
 
     <script>
         const ROAD_WIDTH = 24;
-        const TOTAL_LAPS = 5;
+        const TOTAL_LAPS = 3;
 
         const MAPS_CONFIG = {
             river_jump: {
@@ -585,22 +572,10 @@
                 roadColor: 0x75685c,
                 hasRiver: true,
                 ramps45: [
-                    { t: 0.22, span: 0.055, height: 11.5 },
-                    { t: 0.56, span: 0.055, height: 12.5 },
-                    { t: 0.82, span: 0.055, height: 11.0 }
+                    { t: 0.05, span: 0.018, height: 8 },
+                    { t: 0.935, span: 0.018, height: 8 }
                 ],
-                points: [
-                    [0, 0.05, 0],
-                    [0, 0.05, -90],
-                    [55, 0.05, -155],
-                    [135, 0.05, -165],
-                    [205, 0.05, -105],
-                    [225, 0.05, -10],
-                    [165, 0.05, 75],
-                    [95, 0.05, 145],
-                    [10, 0.05, 165],
-                    [-42, 0.05, 82]
-                ]
+                points: [[-100, 0.05, 0],[-100, 0.05, -100],[-100, 0.05, -205],[-65, 0.05, -262],[5, 0.05, -255],[20, 0.05, -190],[-10, 0.05, -125],[30, 0.05, -78],[95, 0.05, -105],[125, 0.05, -215],[200, 0.05, -258],[268, 0.05, -200],[250, 0.05, -100],[170, 0.05, -52],[160, 0.05, 20],[248, 0.05, 68],[268, 0.05, 170],[200, 0.05, 238],[122, 0.05, 200],[82, 0.05, 108],[25, 0.05, 118],[12, 0.05, 220],[-55, 0.05, 258],[-128, 0.05, 208],[-118, 0.05, 100]]
             },
             sky_ramps: {
                 id: 'sky_ramps',
@@ -612,21 +587,10 @@
                 hasRiver: false,
                 hasLavaOrCanyon: true,
                 ramps45: [
-                    { t: 0.16, span: 0.052, height: 12.0 },
-                    { t: 0.44, span: 0.052, height: 13.0 },
-                    { t: 0.72, span: 0.052, height: 12.5 }
+                    { t: 0.05, span: 0.018, height: 8 },
+                    { t: 0.935, span: 0.018, height: 8 }
                 ],
-                points: [
-                    [0, 0.05, 0],
-                    [0, 0.05, -95],
-                    [75, 0.05, -170],
-                    [175, 0.05, -145],
-                    [225, 0.05, -45],
-                    [185, 0.05, 65],
-                    [105, 0.05, 160],
-                    [15, 0.05, 175],
-                    [-45, 0.05, 88]
-                ]
+                points: [[-100, 0.05, 0],[-100, 0.05, -100],[-100, 0.05, -205],[-65, 0.05, -262],[5, 0.05, -255],[20, 0.05, -190],[-10, 0.05, -125],[30, 0.05, -78],[95, 0.05, -105],[125, 0.05, -215],[200, 0.05, -258],[268, 0.05, -200],[250, 0.05, -100],[170, 0.05, -52],[160, 0.05, 20],[248, 0.05, 68],[268, 0.05, 170],[200, 0.05, 238],[122, 0.05, 200],[82, 0.05, 108],[25, 0.05, 118],[12, 0.05, 220],[-55, 0.05, 258],[-128, 0.05, 208],[-118, 0.05, 100]]
             }
         };
 
@@ -916,11 +880,6 @@
             });
             document.querySelectorAll('.trim-swatch').forEach(b => {
                 const active = (b.getAttribute('data-tcolor') || '').toLowerCase() === (playerProfile.trimColor || '').toLowerCase();
-                b.classList.toggle('border-slate-900', active);
-                b.classList.toggle('border-transparent', !active);
-            });
-            document.querySelectorAll('.chest-swatch').forEach(b => {
-                const active = (b.getAttribute('data-cstripe') || '').toLowerCase() === (playerProfile.chestStripeColor || '').toLowerCase();
                 b.classList.toggle('border-slate-900', active);
                 b.classList.toggle('border-transparent', !active);
             });
@@ -1486,6 +1445,48 @@
             };
         }
 
+        // ===== TIA LỬA DRIFT (dùng lại 90 hạt) =====
+        const sparks = [];
+        let sparkNext = 0;
+        function emitDrift(rc) {
+            if (!scene) return;
+            if (!sparks.length) {
+                const geo = new THREE.BoxGeometry(0.13, 0.13, 0.6);
+                for (let i = 0; i < 90; i++) {
+                    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+                    m.visible = false; m.userData = { v: new THREE.Vector3(), life: 0 };
+                    scene.add(m); sparks.push(m);
+                }
+                let prev = performance.now();
+                (function tick(now) {
+                    requestAnimationFrame(tick);
+                    const dt = Math.max(0, Math.min(0.05, ((now || prev) - prev) / 1000)); prev = now || prev;
+                    sparks.forEach(p => {
+                        const u = p.userData;
+                        if (!p.visible) return;
+                        u.life -= dt; u.v.y -= 22 * dt; p.position.addScaledVector(u.v, dt);
+                        p.material.opacity = Math.max(0, u.life * 4);
+                        p.lookAt(p.position.x + u.v.x, p.position.y + u.v.y, p.position.z + u.v.z);
+                        if (u.life <= 0) p.visible = false;
+                    });
+                })();
+            }
+            // xanh -> cam -> tím theo thời gian giữ drift
+            const color = rc.drift > 1.6 ? 0xc04dff : rc.drift > 0.8 ? 0xff7a1a : 0x4fd8ff;
+            const fx = Math.sin(rc.yaw), fz = Math.cos(rc.yaw);
+            [-1, 1].forEach(side => {
+                for (let k = 0; k < 2; k++) {
+                    const p = sparks[sparkNext++ % sparks.length], u = p.userData;
+                    p.position.set(rc.pos.x - fx * 1.5 + fz * side * 1.3, rc.pos.y + 0.25, rc.pos.z - fz * 1.5 - fx * side * 1.3);
+                    const back = 6 + Math.random() * 10, out = side * (2 + Math.random() * 5);
+                    u.v.set(fx * (rc.speed - back) + fz * out, 3 + Math.random() * 6, fz * (rc.speed - back) - fx * out);
+                    u.life = 0.18 + Math.random() * 0.22;
+                    p.material.color.set(k ? 0xfff2b0 : color);
+                    p.visible = true;
+                }
+            });
+        }
+
         function rebuildWorldForMap(mapId) {
             currentMapId = MAPS_CONFIG[mapId] ? mapId : 'river_jump';
             const cfg = MAPS_CONFIG[currentMapId];
@@ -1608,7 +1609,7 @@
             const controlPoints = cfg.points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
             trackCurve = new THREE.CatmullRomCurve3(controlPoints, true, 'catmullrom', 0.5);
 
-            const sampleCount = 340;
+            const sampleCount = 1100;
             trackSamples = [];
             for (let i = 0; i <= sampleCount; i++) {
                 const t = i / sampleCount;
@@ -1627,7 +1628,7 @@
                     groundPt: new THREE.Vector3(rawPt.x, rawPt.y, rawPt.z)
                 });
 
-                if (!rampInfo.isAirGap && rampInfo.elev > 3.2 && i % 8 === 0) {
+                if (!rampInfo.isAirGap && rampInfo.elev > 3.2 && i % 24 === 0) {
                     const cliffH = rampInfo.elev + 0.5;
                     [-1, 1].forEach(side => {
                         const cPos = pt.clone().addScaledVector(right, side * (ROAD_WIDTH * 0.5 + 8.5));
@@ -1906,7 +1907,7 @@
                         }
                     }
 
-                    if (s.pt.y > 2.2 && i % 8 === 0) {
+                    if (s.pt.y > 2.2 && i % 24 === 0) {
                         const pillarH = s.pt.y + 0.2;
                         const pillarGeo = new THREE.BoxGeometry(0.65, pillarH, 0.65);
                         const pillar = new THREE.Mesh(pillarGeo, pillarMat);
@@ -1978,7 +1979,7 @@
                 new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.6 })
             ];
 
-            for (let i = 0; i < trackSamples.length; i += 8) {
+            for (let i = 0; i < trackSamples.length; i += 24) {
                 const s = trackSamples[i];
                 [-1, 1].forEach((side, sIdx) => {
                     const offsetDist = ROAD_WIDTH * 0.5 + 8.5 + ((i * 7 + sIdx * 11) % 16);
@@ -3481,7 +3482,7 @@
                 }
             }
 
-            const halfRoad = ROAD_WIDTH * 0.5 - 1.45;
+            const halfRoad = ROAD_WIDTH * 0.5 - 2.3; // chừa thân xe khi trượt nghiêng
 
             racers.forEach(racer => {
                 if (!racer.isLocal && !racer.isBot) return;
@@ -3614,7 +3615,19 @@
                     const reverseSign = racer.speed >= -0.5 ? 1 : -1;
                     racer.wallPushVx = racer.wallPushVx || 0;
                     racer.wallPushVz = racer.wallPushVz || 0;
-                    racer.yaw += steer * 2.25 * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
+                    if (racer.isLocal) {
+                            const drifting = inputState.drift && Math.abs(steer) > 0.3 && racer.speed > 40 && !(racer.spinOutTimer > 0);
+                            if (drifting) {
+                                racer.drift = (racer.drift || 0) + dt;
+                                racer.driftDir = Math.sign(steer);
+                                if (racer.speed > 50) racer.speed += (50 - racer.speed) * Math.min(1, dt * 6); // drift thì chậm lại
+                                emitDrift(racer);
+                            } else {
+                                if (racer.drift > 0.8) { racer.boostTimer = Math.max(racer.boostTimer, racer.drift > 1.6 ? 1.1 : 0.6); racer.boostSpeed = 92; }
+                                racer.drift = 0;
+                            }
+                        }
+                        racer.yaw += steer * (racer.drift > 0 ? 3.0 : 2.25) * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
 
                     const prevX = racer.pos.x;
                     const prevZ = racer.pos.z;
@@ -3627,7 +3640,7 @@
                     const curT = getClosestTrackT(racer.pos);
                     const sampleNow = getTrackSampleAtT(curT);
                     const rampInfo = sampleNow.rampInfo || { elev: 0, slope: 0, isLaunchLip: false, isAirGap: false };
-                    const hasSideGuard = !rampInfo.isAirGap && (!rampInfo.isLaunchLip || rampInfo.elev <= 0.2);
+                    const hasSideGuard = true; // chặn cả ở dốc nhảy để không bay ra ngoài
 
                     if (hasSideGuard) {
                         const relVec = racer.pos.clone().sub(sampleNow.pt);
@@ -3788,7 +3801,7 @@
 
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
-                        racer.mesh.rotation.y = racer.yaw + (racer.spinOutTimer > 0 ? Math.PI * 2 * (1 - racer.spinOutTimer / SPIN_TIME) : 0);
+                        racer.mesh.rotation.y = racer.yaw + (racer.drift > 0 ? racer.driftDir * 0.38 : 0) + (racer.spinOutTimer > 0 ? Math.PI * 2 * (1 - racer.spinOutTimer / SPIN_TIME) : 0);
                         const targetPitch = racer.grounded
                             ? -Math.atan(Math.max(-0.55, Math.min(0.68, slopeY))) * 0.92
                             : Math.max(-0.52, Math.min(0.58, -racer.vy * 0.032));
@@ -4077,12 +4090,6 @@
                 });
             });
 
-            document.querySelectorAll('.chest-swatch').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    playerProfile.chestStripeColor = btn.getAttribute('data-cstripe') || '#ffffff';
-                    refreshGaragePreview();
-                });
-            });
 
             document.querySelectorAll('.smoke-swatch').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -4282,7 +4289,7 @@
                 if (e.code === 'ArrowDown' || e.code === 'KeyS') inputState.down = true;
                 if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = true;
                 if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = true;
-                if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
+                if (e.code === 'Space' || e.code === 'KeyE') {
                     e.preventDefault();
                     soundFX.init();
                     useLocalItem();
@@ -4295,6 +4302,14 @@
                 if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = false;
                 if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = false;
             });
+
+            const driftBtn = document.getElementById('btn-drift');
+            const setDrift = on => { inputState.drift = on; driftBtn.classList.toggle('on', on); };
+            driftBtn.addEventListener('pointerdown', e => { e.preventDefault(); driftBtn.setPointerCapture(e.pointerId); setDrift(true); });
+            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => driftBtn.addEventListener(n, () => setDrift(false)));
+            window.addEventListener('keydown', e => { if (e.code.startsWith('Shift')) setDrift(true); });
+            window.addEventListener('keyup', e => { if (e.code.startsWith('Shift')) setDrift(false); });
+            window.addEventListener('blur', () => { inputState.up = inputState.down = inputState.left = inputState.right = false; setDrift(false); });
 
             const joyZone = document.getElementById('joystick-zone');
             const joyKnob = document.getElementById('joystick-knob');
@@ -4448,7 +4463,7 @@ const accounts = read('gbgp_acc', {});
 const store = () => { if (!key) return; accounts[key].data = save; try { localStorage.setItem('gbgp_acc', JSON.stringify(accounts)); localStorage.setItem('gbgp_last', JSON.stringify(key)); } catch (_) {} };
 const hash = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 const SPECIAL = 'treasure';
-MAPS_CONFIG[SPECIAL] = { ...MAPS_CONFIG.sky_ramps, id: SPECIAL, name: '🎄 Làng Tuyết Noel', skyColor: 0x243a5e, fogColor: 0x5a7092, grassColor: 0xb7c7d6, roadColor: 0x66707c };
+MAPS_CONFIG[SPECIAL] = { ...MAPS_CONFIG.sky_ramps, id: SPECIAL, name: '🎄 Làng Tuyết Noel', skyColor: 0x243a5e, fogColor: 0x5a7092, grassColor: 0xdfe9f2, roadColor: 0x66707c, hasLavaOrCanyon: false };
 let snow = null;
 const baseWorld = rebuildWorldForMap;
 rebuildWorldForMap = id => {
@@ -4478,14 +4493,16 @@ function enter(k) {
   key = k; save = { ...fresh(), ...accounts[k].data };
   playerProfile.name = save.name; playerProfile.characterType = 'bear';
   $('#player-name-input').value = save.name;
+  $('#player-name-input').readOnly = true; // tên gắn với tài khoản
   $('#login').style.display = 'none';
   store(); options(); draw(); online();
 }
+const cleanName = () => $('#lg-name').value.normalize('NFC').trim().replace(/\s+/g, ' ').slice(0, 20);
 function login() {
-  const name = $('#lg-name').value.trim().slice(0, 20), pass = $('#lg-pass').value;
+  const name = cleanName(), pass = $('#lg-pass').value;
   if (!name || pass.length < 4) return showToast('Nhập tên và mật khẩu từ 4 ký tự');
   const k = 'u:' + name.toLowerCase(), h = hash(k + pass);
-  if (accounts[k] && accounts[k].pass !== h) return showToast('Sai mật khẩu');
+  if (accounts[k] && accounts[k].pass !== h) return showToast('Tên này đã có tài khoản và mật khẩu không đúng');
   if (!accounts[k]) { // tài khoản đầu tiên nhận lại dữ liệu bản cũ
     const old = Object.keys(accounts).length ? {} : read('gbgp', {});
     accounts[k] = { pass: h, data: { ...fresh(), ...old, name } };
@@ -4567,10 +4584,16 @@ finishRaceSession = () => {
     const old = save.best[currentMapId];
     if (!old || me.finishTime < old) save.best[currentMapId] = me.finishTime;
   }
-  if (currentMapId === SPECIAL && currentMode === 'BOT' && gameMode !== 'time') {
-    if (hasAnyInfiniteCheat()) showToast('Đang bật cheat nên không có hòm');
-    else if (getSortedStandings()[0] === me && me.finishTime <= 300) { save.chests++; showToast('🎁 Thắng thử thách! +1 hòm vào Kho đồ'); }
-    else showToast('Cần về nhất trong 5 phút mới có hòm');
+  let note = $('#chest-note');
+  if (!note) { note = document.createElement('div'); note.id = 'chest-note'; note.style.cssText = 'font-weight:900;margin:8px 0;color:#c8323c;text-align:center'; $('#finish-standings').before(note); }
+  note.textContent = '';
+  if (currentMapId === SPECIAL) { // thắng với bot hoặc trong phòng đều tính
+    const rank = getSortedStandings().indexOf(me) + 1;
+    if (hasAnyInfiniteCheat()) note.textContent = 'Không có hòm: đang bật cheat';
+    else if (gameMode === 'time' && currentMode === 'BOT') note.textContent = 'Không có hòm: chế độ Tính giờ';
+    else if (rank !== 1) note.textContent = `Không có hòm: bạn về hạng ${rank}`;
+    else if (me.finishTime > 300) note.textContent = `Không có hòm: ${me.finishTime.toFixed(0)} giây, quá 5 phút`;
+    else { save.chests++; note.textContent = `🎁 +1 hòm! Mở trong Túi đồ (đang có ${save.chests})`; }
   }
   store(); draw();
 };
@@ -4578,8 +4601,11 @@ finishRaceSession = () => {
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
 const hub = document.createElement('div'); hub.className = 'hub';
-panel.append(left, hub);
+panel.append(left, hub); left.id = 'settings';
+
 const el = (tag, parent, text, fn) => { const e = document.createElement(tag); if (text) e.textContent = text; if (fn) e.onclick = fn; parent.append(e); return e; };
+el('button', left, '✕ Đóng cài đặt', () => left.classList.remove('show'));
+el('button', left, 'Đăng xuất / đổi tài khoản', () => { try { localStorage.removeItem('gbgp_last'); } catch (_) {} location.reload(); });
 
 let me = null;
 function online() {
@@ -4630,28 +4656,45 @@ mpManager.renderLobby = function () { baseLobby.call(this); lobbyFriends(); };
 let view = '';
 function draw() {
   hub.textContent = '';
-  const top = el('div', hub); top.className = 'top';
-  el('div', top, `👤 ${save.name}  •  ID ${save.uid}`);
+  const zone = c => { const d = el('div', hub); d.className = c; return d; };
+  const open = v => () => { view = v; draw(); };
+  const top = zone('lb-top');
+  const who = el('div', top); who.className = 'chip';
+  el('b', who, '🐻'); el('span', who, `${save.name}\nID ${save.uid}`);
   const icons = el('div', top); icons.className = 'row';
-  el('button', icons, '🎄 Sự kiện', () => { view = 'event'; draw(); }).className = 'ev';
-  el('button', icons, '🎒 Túi đồ', () => { view = 'bag'; draw(); });
-  el('h3', hub, 'Chế độ chơi');
-  const modes = el('div', hub); modes.className = 'row cards';
-  [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ'], ['chaos', '🎁 Loạn vật phẩm']].forEach(([k, n]) => {
-    el('button', modes, n, () => { gameMode = k; draw(); $('[id*="bot"]').click(); }).className = gameMode === k ? 'on' : '';
+  el('button', icons, '🎄 Sự kiện', open('event')).className = 'ev';
+  el('button', icons, '⚙️', () => left.classList.add('show'));
+  const rail = zone('lb-left');
+  el('button', rail, '👥 Bạn bè', open('friends'));
+  el('button', rail, '🎒 Túi đồ', open('bag'));
+  el('button', rail, '🛠 Garage', () => $('#btn-open-garage').click());
+  const mid = zone('lb-mid'), sel = $('#map-select'), ids = [...sel.options].map(o => o.value);
+  const go = d => () => { const i = (ids.indexOf(sel.value) + d + ids.length) % ids.length; rebuildWorldForMap(ids[i]); sel.value = ids[i]; draw(); };
+  el('button', mid, '‹', go(-1)).className = 'arrow';
+  const card = el('div', mid); card.className = 'card';
+  const cv = el('canvas', card); cv.width = 440; cv.height = 300; drawTrack(cv, MAPS_CONFIG[sel.value]);
+  el('b', card, MAPS_CONFIG[sel.value].name); el('small', card, TOTAL_LAPS + ' vòng • cua gắt • giữ DRIFT khi ôm cua');
+  el('button', mid, '›', go(1)).className = 'arrow';
+  const modes = zone('lb-right');
+  [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ'], ['chaos', '🎁 Loạn đồ']].forEach(([k, n]) => {
+    el('button', modes, n, () => { gameMode = k; draw(); }).className = gameMode === k ? 'on' : '';
   });
-  el('h3', hub, 'Bạn bè');
-  const add = el('div', hub); add.className = 'row';
-  const inp = el('input', add); inp.placeholder = 'Nhập ID của bạn bè';
-  el('button', add, 'Kết bạn', () => {
-    const id = inp.value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4,8}$/.test(id) || id === save.uid) return showToast('ID không hợp lệ');
-    if (!save.friends.some(f => f.id === id)) save.friends.push({ id, name: 'Bạn ' + id });
-    store(); draw();
-  });
-  save.friends.forEach(f => { const r = el('div', hub); r.className = 'row'; el('button', r, '📨 Mời ' + f.name, () => invite(f)); el('button', r, 'Xóa', () => { save.friends = save.friends.filter(x => x !== f); store(); draw(); }); });
-  el('button', hub, key ? 'Đăng xuất' : 'Đăng nhập (mất đồ đang có của khách)', () => { try { localStorage.removeItem('gbgp_last'); } catch (_) {} location.reload(); });
+  const bottom = zone('lb-bottom');
+  el('button', bottom, '➕ Tạo phòng', () => left.querySelector('[id*="create"]').click());
+  el('button', bottom, '🏁 BẮT ĐẦU', () => left.querySelector('[id*="bot"]').click()).className = 'start';
+  el('button', bottom, '🔑 Nhập mã', () => left.querySelector('[id*="join"]').click());
   drawModal();
+}
+function drawTrack(cv, cfg) {
+  const g = cv.getContext('2d');
+  const c = new THREE.CatmullRomCurve3(cfg.points.map(p => new THREE.Vector3(...p)), true, 'catmullrom', 0.5);
+  const pts = c.getSpacedPoints(300);
+  g.lineJoin = g.lineCap = 'round';
+  [[22, '#0b1020'], [14, '#' + new THREE.Color(cfg.grassColor).getHexString()], [4, '#fff']].forEach(([w, col]) => {
+    g.lineWidth = w; g.strokeStyle = col; g.beginPath();
+    pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](220 + (p.x - 70) * 0.5, 150 + p.z * 0.5)); g.closePath(); g.stroke();
+  });
+  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(220 + (pts[0].x - 70) * 0.5, 150 + pts[0].z * 0.5, 10, 0, 7); g.fill();
 }
 function drawModal() {
   let m = $('#modal');
@@ -4660,6 +4703,19 @@ function drawModal() {
   if (!view) return;
   const box = el('div', m); box.className = 'hub box ' + view;
   const head = el('div', box); head.className = 'top';
+  if (view === 'friends') {
+    el('h3', head, '👥 Bạn bè'); el('button', head, '✕', () => { view = ''; draw(); });
+    const add = el('div', box); add.className = 'row';
+    const inp = el('input', add); inp.placeholder = 'Nhập ID của bạn bè';
+    el('button', add, 'Kết bạn', () => {
+      const id = inp.value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,8}$/.test(id) || id === save.uid) return showToast('ID không hợp lệ');
+      if (!save.friends.some(f => f.id === id)) save.friends.push({ id, name: 'Bạn ' + id });
+      store(); draw();
+    });
+    save.friends.forEach(f => { const r = el('div', box); r.className = 'row'; el('button', r, '📨 Mời ' + f.name, () => invite(f)); el('button', r, 'Xóa', () => { save.friends = save.friends.filter(x => x !== f); store(); draw(); }); });
+    return;
+  }
   el('h3', head, view === 'bag' ? '🎒 Túi đồ' : '🎄 Sự kiện Giáng Sinh');
   el('button', head, '✕', () => { view = ''; draw(); });
   const use = k => { playerProfile.characterType = k; options(); draw(); showToast('Đã trang bị'); };
@@ -4734,5 +4790,42 @@ addEventListener('DOMContentLoaded', () => {
 .hub .slot{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
 .slot b{font-size:30px}.hub .slot.empty{background:rgba(0,0,0,.25);border-style:dashed!important}
 </style>
+<style>
+#main-menu .glass-panel{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))!important;height:100dvh;min-height:0!important;box-sizing:border-box;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
+#main-menu .glass-panel>div{width:100%;max-width:620px;justify-self:center;min-width:0}
+#lobby-screen>div,#login>div{max-height:92dvh;overflow-y:auto}
+@media (max-width:600px){ #main-menu h1{font-size:1.6rem!important} .hub .cards button{min-width:100%;min-height:52px} .grid6{grid-template-columns:repeat(4,1fr)!important} #live-leaderboard{display:none} }
+@media (orientation:landscape) and (max-height:500px){ #main-menu .glass-panel{grid-template-columns:1fr 1fr!important;gap:14px!important;padding-top:8px!important}
+  .hub .cards button{min-height:44px;min-width:100px} #live-leaderboard{transform:scale(.7);transform-origin:top right} #joystick-zone{transform:scale(.8);transform-origin:bottom left} }
+@media (hover:hover) and (pointer:fine){ #joystick-zone{display:none!important}
+  #main-menu .hub::after{content:'⌨️ Lái: WASD / phím mũi tên • Dùng đồ: Space / E • Drift: Shift';opacity:.6;font-size:13px;display:block;margin-top:14px} }
+</style>
+<style>
+#main-menu{background:none!important}
+#main-menu .glass-panel{display:block!important;position:relative;background:linear-gradient(#0b1024e6,#0b102433 35%,#0b102433 65%,#0b1024f2)!important;overflow:hidden!important;max-width:none!important}
+#main-menu .glass-panel>#settings{display:none}
+#main-menu .glass-panel>#settings.show{display:block;position:absolute;z-index:30;inset:0;margin:auto;max-width:480px;height:fit-content;max-height:94%;overflow:auto;background:#1c2440;padding:18px;border-radius:22px}
+#settings>button{width:100%;margin-top:10px;padding:12px;color:#fff;background:#ffffff22}
+#main-menu .glass-panel>.hub{max-width:none;height:100%;display:grid;gap:10px;grid-template:"top top top" auto "left mid right" 1fr "bot bot bot" auto/auto 1fr auto}
+.lb-top{grid-area:top;display:flex;justify-content:space-between;align-items:center}
+.chip{display:flex;gap:10px;align-items:center;white-space:pre-line;background:#0008;border:2px solid #e8c56a;border-radius:40px;padding:6px 18px 6px 8px;font-size:13px;font-weight:800}
+.chip b{font-size:28px}
+.lb-left,.lb-right{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.lb-left{grid-area:left}.lb-right{grid-area:right}
+.lb-mid{grid-area:mid;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0}
+.card{display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(160deg,#2a3a70cc,#101830cc);border:3px solid #e8c56a;border-radius:20px;padding:12px;min-width:0;max-height:100%;text-align:center}
+.card canvas{width:100%;max-width:440px;max-height:42dvh;object-fit:contain;min-height:0}
+.card b{font-size:20px}
+.hub .arrow{font-size:40px;line-height:1;padding:14px 16px;border-color:#e8c56a!important}
+.lb-bottom{grid-area:bot;display:flex;justify-content:center;gap:12px;align-items:center}
+.hub .start{font-size:24px;padding:16px 46px;background:linear-gradient(#ffd45a,#ff8a1f)!important;color:#3a1c00!important;border:3px solid #fff3c4!important}
+@media (orientation:portrait) and (max-width:700px){#main-menu .glass-panel>.hub{grid-template:"top" auto "mid" 1fr "right" auto "left" auto "bot" auto/1fr}
+ .lb-left,.lb-right{flex-direction:row;flex-wrap:wrap}.lb-left button,.lb-right button{flex:1}.hub .arrow{padding:10px}.hub .start{padding:14px 18px;font-size:19px}.chip{font-size:11px}}
+@media (max-height:500px){.hub button{padding:7px 10px!important;font-size:13px}.hub .start{font-size:18px!important}.card canvas{max-height:34dvh}.card small{display:none}}
+</style>
+<style>#btn-drift{position:fixed;z-index:20;right:max(150px,calc(env(safe-area-inset-right) + 150px));bottom:max(28px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%!important;border:3px solid #fff8;background:#2563ebcc;color:#fff;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+#btn-drift.on{background:#f97316}
+@media (hover:hover) and (pointer:fine){#btn-drift{display:none}}</style>
 </body>
 </html>
