@@ -1204,13 +1204,19 @@
                         }
                         this.renderLobby();
                     } else if (data.type === 'START_RACE') {
+                        window.guestStreet = !!data.fun;
                         const mapToUse = (data.mapId && MAPS_CONFIG[data.mapId]) ? data.mapId : currentMapId;
                         rebuildWorldForMap(mapToUse);
                         const rosterList = Array.isArray(data.players) && data.players.length > 0
                             ? data.players
                             : Array.from(this.peersInfo.values());
                         startRaceSession(rosterList, 'MULTIPLAYER');
-                    } else if (data.type === 'RACER_STATE' && data.state) {
+                    }
+                    if (this.isHost && ['RACER_STATE', 'SWING', 'SCORE'].includes(data.type)) {
+                        this.connections.forEach((c, peer) => { if (peer !== conn.peer) { try { c.send(data); } catch (_) {} } });
+                    }
+                    if (data.type === 'SWING' || data.type === 'SCORE') { window.onStreetMsg(data); }
+                    else if (data.type === 'RACER_STATE' && data.state) {
                         this.applyRemoteRacerState(data.state);
                     }
                 });
@@ -1244,6 +1250,7 @@
                 const rosterList = Array.from(this.peersInfo.values());
                 const payload = {
                     type: 'START_RACE',
+                    fun: !!window.hostStreet,
                     mapId: currentMapId,
                     players: rosterList
                 };
@@ -2873,6 +2880,7 @@
                 const isBot = !isLocal && (p.isBot !== false && mode === 'BOT');
                 const lat = laneOffsets[idx % laneOffsets.length];
                 const spawnPos = startSample.pt.clone().addScaledVector(startSample.right, lat);
+                spawnPos.addScaledVector(startSample.tan, -Math.floor(idx / 4) * 4.5);
                 spawnPos.y = startSample.pt.y + 0.08;
 
                 const mesh = createCarMesh(racerVisuals.color || '#ef4444', racerVisuals);
@@ -4899,8 +4907,141 @@ createCarMesh = function (color, o = {}) {
   return car;
 };
 
+// ===== BOY PHỐ: xe máy bốc đầu, mã tấu xốp =====
+let street = null;
 const baseStart = startRaceSession;
-startRaceSession = (list, mode) => baseStart(mode === 'BOT' && gameMode === 'time' ? list.slice(0, 1) : list, mode);
+startRaceSession = (list, mode) => {
+  const on = mode === 'BOT' || mpManager.isHost ? gameMode === 'street' : !!window.guestStreet;
+  const old = playerProfile.vehicleType;
+  if (on) { playerProfile.vehicleType = 'moto'; list = (list || []).map(p => ({ ...p, vehicleType: 'moto' })); }
+  baseStart(mode === 'BOT' && gameMode === 'time' ? list.slice(0, 1) : list, mode);
+  playerProfile.vehicleType = old;
+  street = on ? { left: 120 } : null;
+  document.body.classList.toggle('street', on);
+  if (!on) { if (arena) leaveArena(); return; }
+  placeArena();
+  racers.forEach(r => {
+    r.score = 0; r.swing = 0; r.cool = 0;
+    const g = new THREE.Group(); g.position.set(0.66, 0.5, 0.2);
+    const part = (geo, c, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c })); m.position.z = z; g.add(m); };
+    part(roundBox(0.12, 0.12, 0.34), 0x6b4a36, 0); part(roundBox(0.09, 0.3, 1.15), 0xdfe6ee, 0.72);
+    part(new THREE.SphereGeometry(0.15, 10, 8), 0xdfe6ee, 1.3);
+    r.mesh.userData.driverGroup.add(g); r.sword = g; g.rotation.x = -0.9; clayify(g);
+  });
+};
+const send = d => mpManager.connections.forEach(c => { try { c.send(d); } catch (_) {} });
+function swing(r) {
+  if (!street || gameState !== 'RACING' || r.cool > 0 || r.spinOutTimer > 0) return;
+  r.cool = 0.8; r.swing = 0.3;
+  if (currentMode !== 'BOT') return send({ type: 'SWING', id: r.id });
+  const t = racers.find(o => o !== r && !(o.spinOutTimer > 0) && o.pos.distanceTo(r.pos) < 6);
+  if (t) { spinOut(t); r.score++; }
+}
+window.onStreetMsg = d => {
+  const a = racers.find(r => r.id === d.id), me = racers.find(r => r.isLocal);
+  if (!street || !me) return;
+  if (d.type === 'SWING' && a) { // người bị trúng tự quyết định
+    a.swing = 0.3;
+    if (!(me.spinOutTimer > 0) && me.pos.distanceTo(a.pos) < 6) { spinOut(me); a.score++; send({ type: 'SCORE', id: a.id, victim: me.id }); }
+  } else if (d.type === 'SCORE') {
+    if (a) a.score++;
+    const v = racers.find(r => r.id === d.victim); if (v) spinOut(v);
+  }
+};
+const hud = document.createElement('div'); hud.id = 'street-hud'; document.body.append(hud);
+const slash = document.createElement('button'); slash.id = 'btn-slash'; slash.textContent = '🗡 CHÉM'; document.body.append(slash);
+const mySwing = () => { const me = racers.find(r => r.isLocal); if (me) swing(me); };
+slash.onpointerdown = e => { e.preventDefault(); mySwing(); };
+addEventListener('keydown', e => { if (e.code === 'KeyJ' || e.code === 'KeyF') mySwing(); });
+function endStreet() {
+  const rank = [...racers].sort((a, b) => b.score - a.score);
+  street = null; gameState = 'FINISHED';
+  hud.innerHTML = ''; const b = document.createElement('div'); b.className = 'result'; hud.append(b);
+  b.textContent = '🏁 Hết giờ!\n' + rank.map((r, i) => `${i + 1}. ${r.name}: ${r.score} hạ`).join('\n');
+  const ok = document.createElement('button'); ok.textContent = 'Về menu'; b.append(ok);
+  ok.onclick = () => { leaveArena(); clearRacers(); gameState = 'MENU'; setScreen('MENU'); };
+}
+// ===== ĐẤU TRƯỜNG: chạy tự do, không phải đua =====
+const AR = 46, AY = 300;
+let arena = null, sentAt = 0;
+function buildArena() {
+  if (arena) return;
+  arena = new THREE.Group(); arena.position.y = AY;
+  const part = (geo, c, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c })); m.position.set(x, y, z); m.rotation.y = ry; arena.add(m); return m; };
+  part(new THREE.CylinderGeometry(AR + 3, AR + 5, 1.2, 64), 0x555b66, 0, -0.62, 0);
+  part(new THREE.CylinderGeometry(9, 9, 0.04, 48), 0xb5524a, 0, 0.01, 0);
+  part(new THREE.CylinderGeometry(8, 8, 0.05, 48), 0x555b66, 0, 0.02, 0);
+  for (let i = 0; i < 48; i++) { // tường lốp xe
+    const a = i / 48 * Math.PI * 2;
+    part(roundBox(6.1, 1.7, 1.6), i % 2 ? 0xd9a93f : 0x2b2f38, Math.cos(a) * (AR + 1), 0.85, Math.sin(a) * (AR + 1), Math.PI / 2 - a);
+  }
+  for (let i = 0; i < 12; i++) { // nhà phố và đèn đường
+    const a = i / 12 * Math.PI * 2, h = 9 + (i % 3) * 4;
+    part(roundBox(11, h, 6), [0xa8674a, 0x5f7f8c, 0x8a7aa0][i % 3], Math.cos(a) * (AR + 10), h / 2 - 1, Math.sin(a) * (AR + 10), Math.PI / 2 - a);
+    part(new THREE.CylinderGeometry(0.2, 0.25, 7, 8), 0x30343c, Math.cos(a + 0.26) * (AR + 3), 3.5, Math.sin(a + 0.26) * (AR + 3));
+    part(new THREE.SphereGeometry(0.6, 10, 8), 0xffe9a6, Math.cos(a + 0.26) * (AR + 3), 7.2, Math.sin(a + 0.26) * (AR + 3));
+  }
+  clayify(arena); scene.add(arena);
+}
+function placeArena() { // đứng quanh sân, quay mặt vào giữa
+  buildArena();
+  racers.forEach((r, i) => {
+    const a = i / Math.max(4, racers.length) * Math.PI * 2;
+    r.pos.set(Math.cos(a) * 28, AY, Math.sin(a) * 28);
+    r.yaw = Math.atan2(-Math.cos(a), -Math.sin(a));
+    r.speed = 0; r.mesh.position.copy(r.pos); r.mesh.rotation.y = r.yaw;
+  });
+}
+function leaveArena() {
+  if (arena) { scene.remove(arena); arena = null; }
+  street = null; hud.innerHTML = ''; document.body.classList.remove('street');
+}
+function drive(r, throttle, steer, dt) {
+  if (r.spinOutTimer > 0) { r.spinOutTimer -= dt; throttle = 0; steer = 0; r.speed *= Math.exp(-5 * dt); }
+  r.speed += (throttle * (throttle > 0 ? 30 : 16) - r.speed) * Math.min(1, dt * 2.5);
+  r.yaw += steer * 2.8 * dt * Math.min(1, Math.abs(r.speed) / 7) * (r.speed < 0 ? -1 : 1);
+  r.pos.x += Math.sin(r.yaw) * r.speed * dt; r.pos.z += Math.cos(r.yaw) * r.speed * dt; r.pos.y = AY;
+  const d = Math.hypot(r.pos.x, r.pos.z);
+  if (d > AR - 1.5) { r.pos.x *= (AR - 1.5) / d; r.pos.z *= (AR - 1.5) / d; r.speed *= 0.9; }
+}
+const baseUpdate = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  if (!street) { if (arena) leaveArena(); return baseUpdate(dt, now); }
+  const live = gameState === 'RACING';
+  racers.forEach(r => {
+    r.cool -= dt; r.swing = Math.max(0, r.swing - dt);
+    if (live && r.isLocal) {
+      const i = inputState;
+      let gas = (i.up ? 1 : 0) - (i.down ? 1 : 0), turn = (i.left ? 1 : 0) - (i.right ? 1 : 0);
+      if (Math.abs(i.joyY) > 0.12) gas = -i.joyY;
+      if (Math.abs(i.joyX) > 0.12) turn = -i.joyX;
+      drive(r, Math.max(-1, Math.min(1, gas)), Math.max(-1, Math.min(1, turn)), dt);
+      r.steerVis = turn;
+    } else if (live && r.isBot) { // bot đuổi người gần nhất
+      let t = null, best = 1e9;
+      racers.forEach(o => { const d = o === r ? 1e9 : o.pos.distanceTo(r.pos); if (d < best) { best = d; t = o; } });
+      const want = t ? Math.atan2(t.pos.x - r.pos.x, t.pos.z - r.pos.z) : r.yaw;
+      const diff = Math.atan2(Math.sin(want - r.yaw), Math.cos(want - r.yaw));
+      r.steerVis = Math.max(-1, Math.min(1, diff * 2));
+      drive(r, best < 4 ? 0.3 : 0.72, r.steerVis, dt);
+      if (best < 5.5 && Math.random() < dt * 2) swing(r);
+    } else if (!r.isLocal && r.spinOutTimer > 0) r.spinOutTimer -= dt;
+    if (r.sword) { const k = Math.sin(r.swing / 0.3 * Math.PI); r.sword.rotation.x = -0.9 + k * 1.4; r.sword.rotation.y = -k * 1.8; }
+    r.wheelie = (r.wheelie || 0) + ((r.speed > 20 ? 0.42 : 0) - (r.wheelie || 0)) * Math.min(1, dt * 5); // bốc đầu
+    const spin = r.spinOutTimer > 0 ? Math.PI * 2 * (1 - r.spinOutTimer / SPIN_TIME) : 0;
+    r.mesh.rotation.order = 'YXZ'; r.mesh.rotation.set(-r.wheelie, r.yaw + spin, 0);
+    r.mesh.position.set(r.pos.x, r.pos.y + r.wheelie * 1.3, r.pos.z);
+    const u = r.mesh.userData;
+    if (u.rig) u.rig(r.steerVis || 0, Math.abs(r.speed) > 4 ? 1 : 0, 0, false, now);
+    (u.spinWheels || []).forEach(w => w.rotation.x += r.speed * dt * 1.8);
+  });
+  const me = racers.find(r => r.isLocal);
+  if (me && currentMode !== 'BOT' && now - sentAt > 0.066) { sentAt = now; mpManager.broadcastLocalRacerState(me); }
+  if (!live) return;
+  street.left -= dt;
+  hud.textContent = `⏱ ${Math.ceil(street.left)}s\n` + [...racers].sort((a, b) => b.score - a.score).slice(0, 4).map(r => `${r.name}: ${r.score}`).join('\n');
+  if (street.left <= 0) endStreet();
+};
 setInterval(() => { if (gameMode === 'chaos' && currentMode === 'BOT') luckyBlocks.forEach(b => b.respawnTimer = Math.min(b.respawnTimer, 0.6)); }, 300);
 const baseFinish = finishRaceSession;
 finishRaceSession = () => {
@@ -4990,6 +5131,13 @@ function draw() {
   const icons = el('div', top); icons.className = 'row';
   el('button', icons, '🎄 Sự kiện', open('event')).className = 'ev';
   el('button', icons, '⚙️', open('settings'));
+  if (window.isAdmin) { // ô cheat ngay trên sảnh
+    const c = el('div', top); c.className = 'row lb-cheat';
+    const inp = el('input', c); inp.id = 'lobby-cheat'; inp.placeholder = '👑 Cheat code';
+    const run = () => { applyCheatCode(inp.value); inp.value = ''; };
+    el('button', c, 'OK', run).className = 'on';
+    inp.onkeydown = e => { if (e.key === 'Enter') run(); };
+  }
   const rail = zone('lb-left');
   el('button', rail, '👥 Bạn bè', open('friends'));
   el('button', rail, '🎒 Túi đồ', open('bag'));
@@ -5005,10 +5153,12 @@ function draw() {
   [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ'], ['chaos', '🎁 Loạn đồ']].forEach(([k, n]) => {
     el('button', modes, n, () => { gameMode = k; draw(); }).className = gameMode === k ? 'on' : '';
   });
+  el('button', modes, '🎉 Giải trí', open('fun')).className = gameMode === 'street' ? 'on' : '';
+  window.hostStreet = gameMode === 'street';
   const bottom = zone('lb-bottom');
   el('button', bottom, '➕ Tạo phòng', () => left.querySelector('[id*="create"]').click());
   el('button', bottom, '🏁 BẮT ĐẦU', () => left.querySelector('[id*="bot"]').click()).className = 'start';
-  el('button', bottom, '🔑 Nhập mã', () => left.querySelector('[id*="join"]').click());
+  el('button', bottom, '🔑 Nhập mã', open('join'));
   drawModal();
 }
 // xem trước map: camera bay vòng quanh đường đua
@@ -5096,6 +5246,10 @@ function drawSettings(box, head) {
   el('button', b, '↺ Đặt lại', () => { prefs.pos = {}; prefs.size = 100; applyPrefs(); draw(); });
   if (window.isAdmin) {
     el('h3', box, '👑 Kho cheat code (admin)');
+    const t = row(), inp = el('input', t); inp.id = 'admin-cheat'; inp.placeholder = 'Nhập cheat code';
+    const run = () => applyCheatCode(inp.value);
+    el('button', t, 'Kích hoạt', run).className = 'on';
+    inp.onkeydown = e => { if (e.key === 'Enter') run(); };
     const c = row();
     ['SUPPER!', 'ROCKETTIMES', 'ZAWARUDO!'].forEach(code => el('button', c, code, () => applyCheatCode(code)));
     el('button', c, 'Tắt cheat', () => $('#btn-disable-cheat').click());
@@ -5110,6 +5264,24 @@ function drawModal() {
   const box = el('div', m); box.className = 'hub box ' + view;
   const head = el('div', box); head.className = 'top';
   if (view === 'settings') return drawSettings(box, head);
+  if (view === 'join') {
+    el('h3', head, '🔑 Nhập mã phòng'); el('button', head, '✕', () => { view = ''; draw(); });
+    const r = el('div', box); r.className = 'row';
+    const code = el('input', r); code.id = 'lobby-code'; code.placeholder = 'Mã phòng'; code.maxLength = 6; code.style.textTransform = 'uppercase';
+    const join = () => { const v = code.value.trim().toUpperCase(); if (!v) return showToast('Chưa nhập mã'); view = ''; draw(); mpManager.joinRoom(v); };
+    el('button', r, 'Vào phòng', join).className = 'on';
+    code.onkeydown = e => { if (e.key === 'Enter') join(); };
+    return;
+  }
+  if (view === 'fun') {
+    el('h3', head, '🎉 Chế độ giải trí'); el('button', head, '✕', () => { view = ''; draw(); });
+    el('h3', box, '🏍 Boy Phố');
+    el('div', box, 'Vào đấu trường, chạy tự do, bốc đầu và xiên đối thủ bằng mã tấu xốp. Ai hạ nhiều nhất sau 2 phút thắng.');
+    const r = el('div', box); r.className = 'row cards';
+    el('button', r, '🤖 Chơi với bot (4 người)', () => { view = ''; gameMode = 'street'; draw(); $('#settings [id*="bot"]').click(); });
+    el('button', r, '👥 Chơi chung', () => { view = ''; gameMode = 'street'; draw(); $('#settings [id*="create"]').click(); });
+    return;
+  }
   if (view === 'friends') {
     el('h3', head, '👥 Bạn bè'); el('button', head, '✕', () => { view = ''; draw(); });
     const add = el('div', box); add.className = 'row';
@@ -5273,5 +5445,15 @@ body[data-ui=phone] #live-leaderboard{display:none}
 body[data-ui=phone] .hub button{padding:8px 10px;font-size:13px}
 body[data-ui=ipad] .hub button{padding:16px 20px;font-size:17px}
 </style>
+<style>
+#btn-slash{display:none;position:fixed;z-index:25;right:24px;bottom:max(150px,calc(env(safe-area-inset-bottom) + 130px));width:96px;height:96px;border-radius:50%;border:3px solid #fff;background:#dc2626dd;color:#fff;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+body.street #btn-slash{display:block}
+body.street #btn-item-use{visibility:hidden}
+#street-hud{position:fixed;z-index:24;left:50%;top:10px;transform:translateX(-50%);color:#fff;font-weight:900;text-align:center;white-space:pre-line;text-shadow:0 2px 3px #000;pointer-events:none;font-size:14px}
+#street-hud .result{background:#1c2440;padding:20px 28px;border-radius:20px;pointer-events:auto;margin-top:60px}
+#street-hud .result button{display:block;margin:12px auto 0;background:#ff8a1f;color:#3a1c00;padding:10px 26px;border-radius:12px;font-weight:900}
+</style>
+<style>body.street #live-leaderboard,body.street #hud-lap,body.street #hud-rank,body.street #hud-item-name,body.street #btn-drift{display:none!important}body.street #race-hud div:has(>#hud-lap),body.street #race-hud div:has(>#hud-rank),body.street #race-hud div:has(>#hud-item-name){visibility:hidden}</style>
+<style>.lb-cheat{flex-wrap:nowrap!important}.lb-cheat input{width:150px;min-width:0!important;flex:0 1 150px!important;padding:8px 12px}.lb-top{flex-wrap:wrap;gap:8px}body.street #race-hud div:has(>div>#hud-rank),body.street #race-hud div:has(>div>#hud-lap){visibility:hidden}</style>
 </body>
 </html>
