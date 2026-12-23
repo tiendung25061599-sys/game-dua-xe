@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Gấu Bông Grand Prix 3D • Hộp Quà Bí Ẩn &amp; Garage</title>
+    <title>Teddy Kart Word</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -204,7 +204,7 @@
                         <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-300 text-slate-950 border border-slate-900 mb-1">
                             Thế Giới Đồ Chơi • Grand Prix
                         </span>
-                        <h1 class="text-2xl font-black text-slate-900 tracking-tight">GẤU BÔNG GRAND PRIX</h1>
+                        <h1 class="text-2xl font-black text-slate-900 tracking-tight">Teddy Kart Word</h1>
                     </div>
                     <button id="btn-sound-toggle" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-800 border border-slate-200">
                         🔊 Âm thanh: Bật
@@ -812,6 +812,7 @@
         }
 
         function applyCheatCode(rawCode) {
+            if (!window.isAdmin) return showToast('Chỉ admin mới dùng được cheat');
             const normalized = (rawCode || '').trim().toUpperCase();
             if (!normalized) {
                 showToast('Vui lòng nhập cheat code');
@@ -4483,7 +4484,7 @@
 #invite{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;background:#d8c5a6;padding:14px;border-radius:20px;display:none}
 </style>
 <div id="login">
-<div id="cover"><canvas id="cover-cv"></canvas><div class="logo"><span>GẤU BÔNG</span><b>GRAND PRIX</b><i>🎄 Mùa Giáng Sinh</i></div></div>
+<div id="cover"><canvas id="cover-cv"></canvas><div class="logo"><span>TEDDY KART</span><b>WORD</b><i>🎄 Mùa Giáng Sinh</i></div></div>
 <div class="lg-box">
 <h2 id="lg-title">ĐĂNG NHẬP</h2>
 <input id="lg-name" placeholder="👤 Tên tài khoản" autocomplete="username" autocapitalize="off" autocorrect="off">
@@ -4553,8 +4554,11 @@ async function openAccount(name) {
   key = session.uid; save = { ...fresh(), ...data };
   for (const f of ['owned', 'friends']) save[f] = save[f] || [];
   save.best = save.best || {};
-  playerProfile.name = save.name; playerProfile.characterType = 'bear';
-  $('#player-name-input').value = save.name;
+  let mail = '';
+  try { mail = JSON.parse(atob((await token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email; } catch (_) {}
+  window.isAdmin = mail === await mailOf('dung');
+  playerProfile.name = save.name + (window.isAdmin ? ' 👑ADMIN' : ''); playerProfile.characterType = 'bear';
+  $('#player-name-input').value = playerProfile.name;
   $('#player-name-input').readOnly = true;
   $('#login').style.display = 'none';
   store(); options(); draw(); online();
@@ -4911,7 +4915,7 @@ finishRaceSession = () => {
   note.textContent = '';
   if (currentMapId === SPECIAL) { // thắng với bot hoặc trong phòng đều tính
     const rank = getSortedStandings().indexOf(me) + 1;
-    if (hasAnyInfiniteCheat()) note.textContent = 'Không có hòm: đang bật cheat';
+    if (hasAnyInfiniteCheat() && !window.isAdmin) note.textContent = 'Không có hòm: đang bật cheat';
     else if (gameMode === 'time' && currentMode === 'BOT') note.textContent = 'Không có hòm: chế độ Tính giờ';
     else if (rank !== 1) note.textContent = `Không có hòm: bạn về hạng ${rank}`;
     else if (me.finishTime > 300) note.textContent = `Không có hòm: ${me.finishTime.toFixed(0)} giây, quá 5 phút`;
@@ -4982,10 +4986,10 @@ function draw() {
   const open = v => () => { view = v; draw(); };
   const top = zone('lb-top');
   const who = el('div', top); who.className = 'chip';
-  el('b', who, '🐻'); el('span', who, `${save.name}\nID ${save.uid}`);
+  el('b', who, '🐻'); el('span', who, `${save.name}${window.isAdmin ? ' 👑 ADMIN' : ''}\nID ${save.uid}`);
   const icons = el('div', top); icons.className = 'row';
   el('button', icons, '🎄 Sự kiện', open('event')).className = 'ev';
-  el('button', icons, '⚙️', () => left.classList.add('show'));
+  el('button', icons, '⚙️', open('settings'));
   const rail = zone('lb-left');
   el('button', rail, '👥 Bạn bè', open('friends'));
   el('button', rail, '🎒 Túi đồ', open('bag'));
@@ -5033,6 +5037,71 @@ function mapPreview() {
   })(0);
   return canvas;
 }
+const prefs = Object.assign({ ui: 'auto', vol: 80, size: 100, pos: {} }, read('gbgp_prefs', {}));
+const CONTROLS = [['joystick-zone', 'LÁI'], ['btn-drift', 'DRIFT'], ['btn-item-use', 'ĐỒ']];
+function applyPrefs() {
+  put('gbgp_prefs', prefs);
+  document.body.dataset.ui = prefs.ui;
+  try { Tone.Destination.volume.value = prefs.vol ? 20 * Math.log10(prefs.vol / 100) : -Infinity; } catch (_) {}
+  CONTROLS.forEach(([id]) => {
+    const e = document.getElementById(id), p = prefs.pos[id];
+    if (!e) return;
+    const fix = (k, v) => v ? e.style.setProperty(k, v, 'important') : e.style.removeProperty(k);
+    fix('position', p && 'fixed'); fix('left', p && p.x * 100 + 'vw'); fix('top', p && p.y * 100 + 'dvh');
+    fix('right', p && 'auto'); fix('bottom', p && 'auto'); fix('margin', p && '0');
+    fix('transform', (p || prefs.size !== 100) && `${p ? 'translate(-50%,-50%) ' : ''}scale(${prefs.size / 100})`);
+  });
+}
+function editLayout() {
+  const layer = el('div', document.body); layer.id = 'layout-edit';
+  el('b', layer, 'Kéo các nút đến chỗ bạn muốn');
+  const def = { 'joystick-zone': [0.12, 0.75], 'btn-drift': [0.74, 0.82], 'btn-item-use': [0.9, 0.78] };
+  CONTROLS.forEach(([id, label]) => {
+    const d = el('div', layer, label); d.className = 'dot';
+    const p = prefs.pos[id] || { x: def[id][0], y: def[id][1] };
+    const show = () => { d.style.left = p.x * 100 + '%'; d.style.top = p.y * 100 + '%'; d.style.transform = `translate(-50%,-50%) scale(${prefs.size / 100})`; };
+    show();
+    d.onpointerdown = e => d.setPointerCapture(e.pointerId);
+    d.onpointermove = e => {
+      if (!d.hasPointerCapture(e.pointerId)) return;
+      p.x = Math.max(0.07, Math.min(0.93, e.clientX / innerWidth)); p.y = Math.max(0.12, Math.min(0.9, e.clientY / innerHeight));
+      prefs.pos[id] = p; show(); applyPrefs();
+    };
+  });
+  el('button', layer, '✔ Xong', () => layer.remove());
+}
+function drawSettings(box, head) {
+  el('h3', head, '⚙️ Cài đặt'); el('button', head, '✕', () => { view = ''; draw(); });
+  const row = () => { const r = el('div', box); r.className = 'row'; return r; };
+  el('button', row(), '⛶ Toàn màn hình', () => {
+    const d = document, root = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    const go = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (go) go.call(root); else showToast('iPhone: bấm Chia sẻ → Thêm vào MH chính');
+  });
+  el('h3', box, 'Giao diện');
+  const ui = row();
+  [['auto', 'Tự động'], ['phone', '📱 Điện thoại'], ['ipad', 'iPad'], ['pc', '💻 PC']].forEach(([k, n]) => {
+    el('button', ui, n, () => { prefs.ui = k; applyPrefs(); draw(); }).className = prefs.ui === k ? 'on' : '';
+  });
+  const slider = (label, key_, min, max) => {
+    const t = el('h3', box, `${label}: ${prefs[key_]}%`), i = el('input', box);
+    Object.assign(i, { type: 'range', min, max, value: prefs[key_] });
+    i.oninput = () => { prefs[key_] = +i.value; t.textContent = `${label}: ${i.value}%`; applyPrefs(); };
+  };
+  slider('🔊 Âm lượng', 'vol', 0, 100);
+  slider('🔘 Kích cỡ nút', 'size', 60, 150);
+  const b = row();
+  el('button', b, '✋ Chỉnh vị trí nút', editLayout);
+  el('button', b, '↺ Đặt lại', () => { prefs.pos = {}; prefs.size = 100; applyPrefs(); draw(); });
+  if (window.isAdmin) {
+    el('h3', box, '👑 Kho cheat code (admin)');
+    const c = row();
+    ['SUPPER!', 'ROCKETTIMES', 'ZAWARUDO!'].forEach(code => el('button', c, code, () => applyCheatCode(code)));
+    el('button', c, 'Tắt cheat', () => $('#btn-disable-cheat').click());
+  }
+  el('button', row(), key ? 'Đăng xuất' : 'Đăng nhập tài khoản', () => { try { localStorage.removeItem('gbgp_fb'); localStorage.removeItem('gbgp_cache'); } catch (_) {} location.reload(); });
+}
 function drawModal() {
   let m = $('#modal');
   if (!m) { m = el('div', document.body); m.id = 'modal'; }
@@ -5040,6 +5109,7 @@ function drawModal() {
   if (!view) return;
   const box = el('div', m); box.className = 'hub box ' + view;
   const head = el('div', box); head.className = 'top';
+  if (view === 'settings') return drawSettings(box, head);
   if (view === 'friends') {
     el('h3', head, '👥 Bạn bè'); el('button', head, '✕', () => { view = ''; draw(); });
     const add = el('div', box); add.className = 'row';
@@ -5107,6 +5177,7 @@ addEventListener('DOMContentLoaded', () => {
     options(); draw(); online();
   };
   $('#lg-pass').onkeydown = e => { if (e.key === 'Enter') login(); };
+  applyPrefs();
   resume();
 });
 })();
@@ -5190,5 +5261,17 @@ addEventListener('DOMContentLoaded', () => {
 .lg-box [hidden]{display:none!important}</style>
 <style>#login #lg-title{color:#ffd45a!important;text-shadow:none!important}</style>
 <style>.card canvas{aspect-ratio:440/280;width:min(440px,100%);border-radius:14px;object-fit:cover;background:#0b1024}</style>
+<style>
+.box.settings input[type=range]{width:100%;padding:0}
+#layout-edit{position:fixed;inset:0;z-index:120;background:#060a18ee;color:#fff;text-align:center;padding-top:40px;touch-action:none}
+#layout-edit .dot{position:absolute;width:88px;height:88px;border-radius:50%;background:#2563eb;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:900;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#layout-edit button{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 28px;border-radius:14px;font-weight:900}
+body[data-ui=pc] #joystick-zone,body[data-ui=pc] #btn-drift{display:none!important}
+body[data-ui=phone] #joystick-zone,body[data-ui=ipad] #joystick-zone{display:block!important}
+body[data-ui=phone] #btn-drift,body[data-ui=ipad] #btn-drift{display:block!important}
+body[data-ui=phone] #live-leaderboard{display:none}
+body[data-ui=phone] .hub button{padding:8px 10px;font-size:13px}
+body[data-ui=ipad] .hub button{padding:16px 20px;font-size:17px}
+</style>
 </body>
 </html>
