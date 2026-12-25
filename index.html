@@ -1209,6 +1209,7 @@
                         this.renderLobby();
                     } else if (data.type === 'START_RACE') {
                         window.guestStreet = data.fun;
+                        window.chaseSeed = data.seed;
                         const mapToUse = (data.mapId && MAPS_CONFIG[data.mapId]) ? data.mapId : currentMapId;
                         rebuildWorldForMap(mapToUse);
                         const rosterList = Array.isArray(data.players) && data.players.length > 0
@@ -1216,10 +1217,10 @@
                             : Array.from(this.peersInfo.values());
                         startRaceSession(rosterList, 'MULTIPLAYER');
                     }
-                    if (this.isHost && ['RACER_STATE', 'SWING', 'SCORE', 'SHOT', 'KO'].includes(data.type)) {
+                    if (this.isHost && ['RACER_STATE', 'SWING', 'SCORE', 'SHOT', 'KO', 'OUT'].includes(data.type)) {
                         this.connections.forEach((c, peer) => { if (peer !== conn.peer) { try { c.send(data); } catch (_) {} } });
                     }
-                    if (['SWING', 'SCORE', 'SHOT', 'KO'].includes(data.type)) { window.onStreetMsg(data); }
+                    if (['SWING', 'SCORE', 'SHOT', 'KO', 'OUT'].includes(data.type)) { window.onStreetMsg(data); }
                     else if (data.type === 'RACER_STATE' && data.state) {
                         this.applyRemoteRacerState(data.state);
                     }
@@ -1255,6 +1256,7 @@
                 const payload = {
                     type: 'START_RACE',
                     fun: window.hostStreet,
+                    seed: (window.chaseSeed = Math.floor(Math.random() * 1e9)),
                     mapId: currentMapId,
                     players: rosterList
                 };
@@ -4782,7 +4784,8 @@ const LIMITED = {
   gold: { name: '🎅 Gấu Ông Già Noel', base: 'bear', fur: 0xb8322c },
   galaxy: { name: '🦌 Thỏ Tuần Lộc', base: 'bunny', fur: 0x8b5a34 },
   lucky: { name: '⛄ Mèo Người Tuyết', base: 'cat', fur: 0xeef4f8 },
-  sled: { name: '🛷 Xe Trượt Tuyết', ride: true }
+  sled: { name: '🛷 Xe Trượt Tuyết', ride: true },
+  jetski: { name: '🚤 Jetski Tuyết', ride: true }
 };
 // ===== MODEL PHƯƠNG TIỆN =====
 function buildRide(car, color, type) {
@@ -4812,7 +4815,7 @@ function buildRide(car, color, type) {
   };
   const keepPipes = ['kart', 'moto', 'bagac', 'bontam'].includes(type);
   u.exhaustPipes.forEach(p => { p.visible = keepPipes; if (type === 'moto') p.position.x *= 0.45; });
-  const drv = { foot: [1.08, 0], tank: [1.72, -0.55], bike: [1.3, -0.3], moto: [1.02, -0.22] }[type];
+  const drv = { jetski: [1.22, -0.35], foot: [1.08, 0], tank: [1.72, -0.55], bike: [1.3, -0.3], moto: [1.02, -0.22] }[type];
   if (drv) u.driverGroup.position.set(0, drv[0], drv[1]);
 
   if (type === 'moto') {
@@ -4839,6 +4842,26 @@ function buildRide(car, color, type) {
       [-1, 0.9].forEach(z => bar([x, 0.14, z], [x * 0.85, 0.6, z])); box(0.18, 0.75, 2.5, paint, x, 0.95, -0.25); });
     box(1.7, 0.2, 2.6, paint, 0, 0.62, -0.2); box(1.7, 0.8, 0.22, paint, 0, 0.98, 1.1, -0.35); box(1.7, 1.15, 0.22, paint, 0, 1.15, -1.45, -0.2);
     oval(0.55, 1.2, 1, 0.9, mat('#8a5a34', 0, 0.95), 0, 1.55, -1.85); box(0.45, 0.45, 0.45, mat('#2f8f5b'), 0.45, 2.05, -1.8, 0.3);
+    u.deer = []; const fur = mat('#8b5a34', 0, 0.9), horn = mat('#d9b98a', 0, 0.8), gold = mat('#d4a32a', 0.6, 0.3);
+    [3.5, 5.6].forEach((z, row) => [-0.8, 0.8].forEach(x => { // hai cặp tuần lộc
+      const d = new THREE.Group(); d.position.set(x, 0, z); g.add(d);
+      add(d, new THREE.SphereGeometry(0.34, 14, 10), fur, 0, 0.95, 0).scale.set(1, 0.95, 1.6);
+      add(d, new THREE.SphereGeometry(0.26, 14, 10), fur, 0, 1.45, 0.6);
+      add(d, new THREE.SphereGeometry(0.08, 8, 8), mat(row && x < 0 ? '#ff2a2a' : '#2a1a12'), 0, 1.4, 0.87);
+      [-1, 1].forEach(k => { add(d, roundBox(0.07, 0.48, 0.07), horn, k * 0.2, 1.84, 0.55).rotation.z = -k * 0.45; add(d, roundBox(0.25, 0.06, 0.06), horn, k * 0.35, 1.9, 0.55); });
+      add(d, new THREE.TorusGeometry(0.24, 0.05, 8, 18), mat('#c0262c'), 0, 1.22, 0.46).rotation.x = 1.1;
+      const legs = [[-0.17, 0.35], [0.17, 0.35], [-0.17, -0.35], [0.17, -0.35]].map(([lx, lz]) => {
+        const hip = new THREE.Group(); hip.position.set(lx, 0.82, lz); d.add(hip); add(hip, roundBox(0.12, 0.75, 0.12), fur, 0, -0.36, 0); return hip; });
+      u.deer.push({ d, legs, row });
+    }));
+    [-0.8, 0.8].forEach(x => bar([x * 0.7, 1.05, 1.2], [x, 1.1, 5.9], 0.03, gold));
+  } else if (type === 'jetski') {
+    oval(0.7, 1.05, 0.55, 2.3, paint, 0, 0.55, 0.1); oval(0.55, 0.9, 0.65, 1.2, paint, 0, 0.82, 0.95);
+    box(0.6, 0.28, 1.4, dark, 0, 0.98, -0.45); box(1.5, 0.12, 2.9, mat('#ffffff'), 0, 0.3, -0.1);
+    bar([0, 0.9, 0.75], [0, 1.45, 0.55], 0.1, dark); bar([-0.6, 1.48, 0.55], [0.6, 1.48, 0.55], 0.06, dark);
+    box(0.55, 0.4, 0.08, mat('#8fd8ff', 0.2, 0.1), 0, 1.52, 0.85, -0.5);
+    [-0.6, 0.6].forEach(x => { box(0.22, 0.1, 1.2, chrome, x, 0.14, 1.35); box(0.22, 0.1, 0.4, chrome, x, 0.3, 2.05, -0.6); bar([x, 0.15, 1.3], [x * 0.6, 0.55, 1.1], 0.06, dark); });
+    box(1, 0.35, 1.5, dark, 0, 0.18, -0.9);
   } else if (type === 'foot') { // không có xe
   } else if (type === 'bagac') {
     wheel(0, 0.54, 1.9, 0.54, 0.3, true); [-1.3, 1.3].forEach(x => wheel(x, 0.54, -1.1, 0.54, 0.34, false));
@@ -4874,7 +4897,7 @@ function buildRide(car, color, type) {
 
 // tay chân đầy đủ: ngồi ghế, cầm vô lăng, đạp ga/phanh
 function addRig(u, o) {
-  const d = u.driverGroup, foot = o.vehicleType === 'foot', tank = o.vehicleType === 'tank', moto = o.vehicleType === 'moto' || o.vehicleType === 'bike', tri = o.vehicleType === 'bagac';
+  const d = u.driverGroup, foot = o.vehicleType === 'foot', tank = o.vehicleType === 'tank', moto = o.vehicleType === 'moto' || o.vehicleType === 'bike' || o.vehicleType === 'jetski', tri = o.vehicleType === 'bagac';
   let fur = null;
   u.armGroups.forEach(a => { a.traverse(m => { if (!fur && m.isMesh) fur = m.material; }); a.visible = false; });
   if (!fur) return;
@@ -5216,18 +5239,96 @@ finishRaceSession = () => {
   store(); draw();
 };
 
+// ===== TRƯỢT TỪ ĐỈNH ĐỒI TUYẾT XUỐNG =====
+let hill = null;
+const HL = 2200, HY = 700, SL = 0.28; // chiều dài, độ cao, độ dốc
+const hy = z => HY - z * SL;
+function endHill() { if (hill) { scene.remove(hill.root); scene.fog = hill.fog; hill = null; } }
+function buildHill(seed) {
+  const root = new THREE.Group(), obs = [];
+  const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
+  const snow = M(0xf4f9ff), pine = M(0x1f5c3d), wood = M(0x6b4a36), black = M(0x202830), red = M(0xc0262c);
+  const add = (geo, m, x, z, up) => { const o = new THREE.Mesh(geo, m); o.position.set(x, hy(z) + up, z); root.add(o); return o; };
+  const slope = new THREE.PlaneGeometry(300, HL + 500, 30, 160).rotateX(-Math.PI / 2), p = slope.attributes.position;
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k) + HL / 2; p.setZ(k, z); p.setY(k, hy(z) + Math.pow(Math.max(0, Math.abs(x) - 24) / 14, 2)); }
+  slope.computeVertexNormals(); root.add(new THREE.Mesh(slope, snow));
+  const trunk = new THREE.CylinderGeometry(0.35, 0.45, 1.4, 8), cone = new THREE.ConeGeometry(2, 2.4, 10), ball = new THREE.SphereGeometry(1, 16, 12);
+  const tree = (x, z, k) => { add(trunk, wood, x, z, 0.7).scale.setScalar(k); [0, 1, 2].forEach(n => { const c = add(cone, n === 2 ? snow : pine, x, z, (1.9 + n * 1.1) * k); c.scale.setScalar(k * (1 - n * 0.24)); }); };
+  const man = (x, z) => { add(ball, snow, x, z, 1.1).scale.setScalar(1.3); add(ball, snow, x, z, 2.8).scale.setScalar(0.85);
+    add(new THREE.CylinderGeometry(0.55, 0.55, 0.8, 12), black, x, z, 3.85); add(new THREE.TorusGeometry(0.7, 0.16, 8, 18).rotateX(Math.PI / 2), red, x, z, 2.15); };
+  for (let z = -30; z < HL + 120; z += 9) [-1, 1].forEach(k => tree(k * (27 + rand() * 20), z + rand() * 7, 1 + rand() * 0.8)); // rừng hai bên
+  for (let z = 90; z < HL - 60; z += 26) { const x = -18 + rand() * 36; if (rand() < 0.5) tree(x, z, 0.9); else man(x, z); obs.push({ x, z }); }
+  for (let z = 0; z < HL; z += 40) [-1, 1].forEach(k => { add(new THREE.CylinderGeometry(0.15, 0.15, 3, 6), red, k * 22, z, 1.5); add(new THREE.BoxGeometry(1.4, 0.8, 0.1), k > 0 ? red : pine, k * 22, z, 2.8); });
+  [-22, 22].forEach(x => add(new THREE.BoxGeometry(1.2, 12, 1.2), red, x, HL, 6)); // cổng đích
+  for (let k = 0; k < 22; k++) add(new THREE.BoxGeometry(2, 2, 0.3), k % 2 ? black : snow, -21 + k * 2, HL, 11);
+  root.add(add(new THREE.ConeGeometry(130, 180, 7), snow, -190, HL + 260, 30), add(new THREE.ConeGeometry(150, 220, 7), M(0xdce8f5), 170, HL + 330, 30));
+  scene.add(root);
+  return { root, obs };
+}
+const hillStart = startRaceSession;
+startRaceSession = (list, mode) => {
+  endHill();
+  const on = currentMapId === SPECIAL && !['street', 'chase', 'blast'].includes(mode === 'BOT' || mpManager.isHost ? gameMode : window.guestStreet);
+  hillStart(list, mode);
+  if (!on) return;
+  luckyBlocks.forEach(b => { if (b.mesh) b.mesh.visible = false; b.respawnTimer = 9999; });
+  racers.forEach((r, n) => { r.hx = -9 + (n % 7) * 6; r.pos.set(r.hx, hy(0), 0); r.yaw = 0; r.speed = 0; r.finished = false; r.progress = 0; r.safe = 0; r.pace = 40 + Math.random() * 6; });
+  hill = { ...buildHill((mode === 'BOT' ? Math.random() * 1e9 : window.chaseSeed || 1) >>> 0), mp: mode !== 'BOT', time: 0, order: 0, fog: scene.fog, sent: 0 };
+  scene.fog = new THREE.Fog(0xbcd3ee, 90, 420);
+};
+const trackUpdate = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  if (!hill) return trackUpdate(dt, now);
+  if (gameState === 'MENU') return endHill();
+  const live = gameState === 'RACING', me = racers.find(r => r.isLocal);
+  if (live) hill.time += dt;
+  racers.forEach(r => {
+    let turn = 0;
+    if (live && (r.isLocal || (r.isBot && !hill.mp))) {
+      r.safe -= dt;
+      let gas = 0;
+      if (r.isLocal) { const i = inputState; turn = (i.left ? 1 : 0) - (i.right ? 1 : 0); gas = (i.up ? 1 : 0) - (i.down ? 1 : 0);
+        if (Math.abs(i.joyX) > 0.12) turn = -i.joyX; if (Math.abs(i.joyY) > 0.12) gas = -i.joyY; }
+      else { const o = hill.obs.find(o => o.z > r.pos.z && o.z - r.pos.z < 22 && Math.abs(o.x - r.hx) < 3.5);
+        if (o) turn = r.hx >= o.x ? 1 : -1; if (Math.abs(r.hx) > 17) turn = -Math.sign(r.hx); }
+      let want = r.finished ? 0 : r.isLocal ? 46 + gas * 12 : r.pace;
+      if (r.spinOutTimer > 0) { r.spinOutTimer -= dt; want = 10; turn = 0; }
+      r.speed += (want - r.speed) * Math.min(1, dt * (want < r.speed ? 2.5 : 0.8));
+      r.hx = Math.max(-21, Math.min(21, r.hx + turn * 17 * dt));
+      const z = r.pos.z + r.speed * dt;
+      r.pos.set(r.hx, hy(z), z);
+      if (r.safe <= 0 && hill.obs.some(o => Math.abs(o.z - z) < 1.7 && Math.abs(o.x - r.hx) < 2.1)) { r.safe = 1.8; spinOut(r); r.speed *= 0.4; spawnHitSparkEffect(r.pos.clone(), 0xffffff); }
+    } else if (r.spinOutTimer > 0 && !hill.mp) r.spinOutTimer -= dt;
+    r.progress = r.pos.z / HL;
+    const spin = r.spinOutTimer > 0 ? Math.PI * 2 * (1 - r.spinOutTimer / SPIN_TIME) : 0;
+    r.mesh.position.copy(r.pos); r.mesh.rotation.order = 'YXZ'; r.mesh.rotation.set(Math.atan(SL), turn * 0.3 + spin, -turn * 0.12);
+    const u = r.mesh.userData; if (u.rig) u.rig(turn, 1, 0, r.finished, now);
+    if (live && r.speed > 12) spray(r);
+    if (live && !r.finished && r.pos.z >= HL) { r.finished = true; r.finishTime = hill.time; r.finishOrder = ++hill.order; }
+  });
+  if (me && hill.mp && now - hill.sent > 0.066) { hill.sent = now; mpManager.broadcastLocalRacerState(me); }
+  if (!live) return;
+  const place = 1 + racers.filter(o => o !== me && o.pos.z > me.pos.z).length;
+  const label = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  label('hud-rank', `${me.finished ? me.finishOrder : place}/${racers.length}`); label('hud-lap', `${Math.min(100, Math.floor(me.progress * 100))}%`);
+  label('hud-speed', Math.round(me.speed * 2.8));
+  if (me.finished) { finishRaceSession(); const e = document.getElementById('finish-map-label'); if (e) e.textContent = `Trượt đồi tuyết • ${hill.time.toFixed(1)} giây`; }
+};
 // ===== ANIMATION DÙNG ĐỒ + SKILL RIÊNG CỦA XE =====
 const skillBtn = document.createElement('button'); skillBtn.id = 'btn-skill'; document.body.append(skillBtn);
 let cooldown = 0, gifts = [];
+const hasSkill = r => ['sled', 'jetski'].includes(r.rideType) && (window.isAdmin || save.owned.includes(r.rideType));
 function throwGift() {
   const me = racers.find(r => r.isLocal);
-  if (!me || gameState !== 'RACING' || me.rideType !== 'sled' || cooldown > 0 || me.spinOutTimer > 0) return;
+  if (!me || gameState !== 'RACING' || !hasSkill(me) || cooldown > 0 || me.spinOutTimer > 0) return;
   let target = null, best = 45;
   racers.forEach(o => { const d = o.pos.distanceTo(me.pos); if (o !== me && !o.finished && d < best) { best = d; target = o; } });
   if (!target) return showToast('Không có đối thủ trong tầm ném');
   cooldown = 15; me.act = { id: 'gift', t: 0, dur: 0.6 };
   const box = new THREE.Group();
-  [[1, 1, 1, 0xc0262c], [1.06, 0.22, 1.06, 0xffd23f], [0.22, 1.06, 1.06, 0xffd23f]].forEach(([w, h, d, c]) =>
+  if (me.rideType === 'jetski') box.add(new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 12), new THREE.MeshStandardMaterial({ color: 0xf4fbff, emissive: 0x223344 })));
+  else [[1, 1, 1, 0xc0262c], [1.06, 0.22, 1.06, 0xffd23f], [0.22, 1.06, 1.06, 0xffd23f]].forEach(([w, h, d, c]) =>
     box.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c }))));
   box.position.copy(me.pos).y += 2.2; scene.add(box);
   gifts.push({ box, target, age: 0 });
@@ -5238,7 +5339,7 @@ const beforeFx = updateLuckyBlocksAndRacers;
 updateLuckyBlocksAndRacers = (dt, now) => {
   beforeFx(dt, now);
   racers.forEach(r => {
-    const u = r.mesh.userData, type = r.rideType = r.isLocal ? (street ? 'moto' : playerProfile.vehicleType) : (r.vehicleType || r.rideType);
+    const u = r.mesh.userData, type = r.rideType = r.snowRide || r.isLocal ? (street ? 'moto' : playerProfile.vehicleType) : (r.vehicleType || r.rideType);
     const held = r.heldItem && r.heldItem.id;
     if (r.hadItem && !held && gameState === 'RACING' && !(r.spinOutTimer > 0)) {
       r.act = { id: r.hadItem, t: 0, dur: r.hadItem === 'mushroom' ? 0.8 : /burst|warudo/.test(r.hadItem) ? 2 : 0.6 };
@@ -5275,18 +5376,87 @@ updateLuckyBlocksAndRacers = (dt, now) => {
     return true;
   });
   const me = racers.find(r => r.isLocal);
-  const show = me && me.rideType === 'sled' && !street && (gameState === 'RACING' || gameState === 'COUNTDOWN');
+  const show = me && hasSkill(me) && !street && !chase && !blast && (gameState === 'RACING' || gameState === 'COUNTDOWN');
   skillBtn.style.display = show ? 'block' : 'none';
-  skillBtn.textContent = cooldown > 0 ? Math.ceil(cooldown) + 's' : '🎁 SKILL';
+  skillBtn.textContent = cooldown > 0 ? Math.ceil(cooldown) + 's' : me && me.rideType === 'jetski' ? '❄️ SKILL' : '🎁 SKILL';
   if (gameState === 'COUNTDOWN') cooldown = 0;
 };
-// ===== ĐẠI CHIẾN KẸO: bắn nhau trong đấu trường =====
+// ===== ĐẤU SÚNG trong đấu trường =====
 let blast = null;
-const PILLARS = [[0, 0, 5], [20, 20, 3], [-20, 20, 3], [20, -20, 3], [-20, -20, 3]];
-const GUNS = { candy: { n: '🍬 Súng Kẹo', cd: 0.35, dmg: 18, speed: 65, size: 0.35, color: 0xff5ca8 },
-  gum: { n: '🫧 Liên Thanh Gum', cd: 0.13, dmg: 12, speed: 75, size: 0.28, color: 0x6ee7ff, ammo: 30 },
-  snow: { n: '⛄ Pháo Tuyết', cd: 0.8, dmg: 60, speed: 45, size: 0.95, color: 0xf4fbff, ammo: 5 } };
-const ball = (size, color) => new THREE.Mesh(new THREE.SphereGeometry(size, 12, 10), new THREE.MeshBasicMaterial({ color }));
+// khối: [x, z, rộng, sâu, cao]; dốc: [x, z, rộng, dài, cao, hướng lên (rad)]
+const BLOCKS = [[0, 0, 13, 13, 4], [-25, 0, 4, 14, 5], [25, 0, 4, 14, 5], [0, -27, 14, 4, 5], [0, 27, 14, 4, 5],
+  [-15, -15, 4, 4, 2.4], [15, 15, 4, 4, 2.4], [-15, 15, 4, 4, 2.4], [15, -15, 4, 4, 2.4], [-33, -17, 10, 1.8, 2.8], [33, 17, 10, 1.8, 2.8], [-17, 33, 1.8, 10, 2.8], [17, -33, 1.8, 10, 2.8]];
+const RAMPS = [[0, -11.5, 7, 10, 4, 0], [0, 11.5, 7, 10, 4, Math.PI], [-11.5, 0, 7, 10, 4, Math.PI / 2], [11.5, 0, 7, 10, 4, -Math.PI / 2],
+  [-30, 26, 6, 9, 3.2, Math.PI * 0.75], [30, -26, 6, 9, 3.2, -Math.PI * 0.25], [-28, -28, 6, 9, 3.2, Math.PI * 0.25], [28, 28, 6, 9, 3.2, -Math.PI * 0.75]];
+function ground(x, z, pad = 0) { // độ cao mặt sân tại một điểm
+  let h = 0;
+  for (const [bx, bz, w, d, top] of BLOCKS) if (Math.abs(x - bx) < w / 2 + pad && Math.abs(z - bz) < d / 2 + pad) h = Math.max(h, top);
+  for (const [rx, rz, w, len, top, a] of RAMPS) {
+    const dx = x - rx, dz = z - rz, along = dx * Math.sin(a) + dz * Math.cos(a), side = dx * Math.cos(a) - dz * Math.sin(a);
+    if (Math.abs(side) < w / 2 && Math.abs(along) < len / 2) h = Math.max(h, (along / len + 0.5) * top);
+  }
+  return h;
+}
+function paintTex(draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t;
+}
+const TEX = {
+  crate: g => { g.fillStyle = '#a9743f'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#5d3b1c'; g.lineWidth = 12; g.strokeRect(6, 6, 116, 116);
+    g.beginPath(); g.moveTo(12, 12); g.lineTo(116, 116); g.moveTo(116, 12); g.lineTo(12, 116); g.stroke(); },
+  steel: g => { for (let x = 0; x < 128; x += 16) { g.fillStyle = x % 32 ? '#e6e6e6' : '#9d9d9d'; g.fillRect(x, 0, 16, 128); }
+    g.fillStyle = '#55555588'; g.fillRect(0, 0, 128, 8); g.fillRect(0, 120, 128, 8); },
+  wall: g => { g.fillStyle = '#a7adb8'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#f2b705'; g.fillRect(0, 0, 128, 26);
+    g.fillStyle = '#20232a'; for (let x = -26; x < 128; x += 32) { g.beginPath(); g.moveTo(x, 26); g.lineTo(x + 16, 26); g.lineTo(x + 42, 0); g.lineTo(x + 26, 0); g.fill(); } },
+  ramp: g => { g.fillStyle = '#d9822b'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff3c4'; g.lineWidth = 14;
+    for (let y = 30; y < 150; y += 50) { g.beginPath(); g.moveTo(16, y); g.lineTo(64, y - 30); g.lineTo(112, y); g.stroke(); } },
+  floor: g => { g.fillStyle = '#4a505c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#353a44'; g.lineWidth = 4; g.strokeRect(0, 0, 128, 128);
+    for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? '#555c69' : '#40454f'; g.fillRect(Math.random() * 128, Math.random() * 128, 3, 3); } } };
+function luckyCrate() { // hộp pha lê có lõi sao và vòng sáng
+  const g = new THREE.Group(), cube = new THREE.BoxGeometry(1.9, 1.9, 1.9);
+  g.add(new THREE.Mesh(cube, new THREE.MeshStandardMaterial({ color: 0x37d6ff, emissive: 0x0b5c7a, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.3, depthWrite: false })));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(cube), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  const star = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, d = i % 2 ? 0.3 : 0.68; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); }
+  const core = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.22, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 }).center(), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+  g.add(core);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.09, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff5ce1 })); halo.rotation.x = Math.PI / 2; halo.position.y = -0.9; g.add(halo);
+  return g;
+}
+function flash(pos, color, size) { // chớp lửa đầu nòng và vụ nổ
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.copy(pos); scene.add(m);
+  let k = 0; (function grow() { k += 0.09; m.scale.setScalar(1 + k * 1.6); m.material.opacity = 1 - k; if (k < 1) requestAnimationFrame(grow); else scene.remove(m); })();
+}
+function spawn(r) {
+  let x, z;
+  do { const a = Math.random() * 7, d = 18 + Math.random() * 23; x = Math.cos(a) * d; z = Math.sin(a) * d; } while (ground(x, z, 3) > 0);
+  r.pos.set(x, AY, z); r.yaw = Math.atan2(-x, -z); r.speed = 0; r.vy = 0;
+}
+// n tên, cd hồi, dmg sát thương, v tốc độ đạn, p số viên mỗi lần, sp độ tản, len/th kích thước nòng
+const GUNS = {
+  pistol: { n: '🔫 Súng Lục', cd: 0.3, dmg: 22, v: 75, len: 0.8, th: 0.2 },
+  smg: { n: '🔫 Tiểu Liên', cd: 0.1, dmg: 14, v: 85, sp: 0.07, ammo: 40, len: 1.1, th: 0.24 },
+  shotgun: { n: '💥 Shotgun', cd: 0.7, dmg: 17, v: 70, p: 7, sp: 0.2, life: 0.4, ammo: 10, len: 1.4, th: 0.34 },
+  rifle: { n: '🎯 Súng Trường', cd: 0.18, dmg: 26, v: 100, ammo: 25, len: 1.8, th: 0.24 },
+  sniper: { n: '🔭 Bắn Tỉa', cd: 1.2, dmg: 85, v: 160, range: 70, ammo: 5, len: 2.5, th: 0.2 },
+  rocket: { n: '🚀 Phóng Lựu', cd: 1, dmg: 65, v: 48, splash: 6, ammo: 4, len: 1.8, th: 0.55 } };
+function gunModel(w) {
+  const G = GUNS[w], g = new THREE.Group();
+  const part = (wd, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(wd, h, d), new THREE.MeshStandardMaterial({ color: c, metalness: 0.4, roughness: 0.45 })); m.position.set(x, y, z); g.add(m); };
+  part(G.th, G.th * 1.2, G.len * 0.6, 0x2b3038, 0, 0, 0); part(G.th * 0.45, G.th * 0.45, G.len * 0.6, 0x14171c, 0, 0.03, G.len * 0.55);
+  part(0.13, 0.36, 0.16, 0x6b4a36, 0, -0.26, -G.len * 0.15);
+  if (G.len > 1) part(G.th * 0.8, G.th, 0.45, 0x6b4a36, 0, -0.05, -G.len * 0.5);
+  if (w === 'smg' || w === 'rifle') part(0.12, 0.45, 0.2, 0x14171c, 0, -0.3, G.len * 0.1);
+  if (w === 'sniper') part(0.14, 0.14, 0.7, 0x14171c, 0, 0.25, 0);
+  if (w === 'rocket') part(0.62, 0.62, 0.25, 0x4d6b3a, 0, 0.02, G.len * 0.82);
+  g.position.set(0.9, 1.4, 0.55); return g;
+}
+function holdGun(r) {
+  if (r.gunShown === r.gun) return;
+  if (r.gunMesh) r.mesh.remove(r.gunMesh);
+  r.gunMesh = gunModel(r.gun); r.mesh.add(r.gunMesh); r.gunShown = r.gun;
+}
 const fireBtn = document.createElement('button'); fireBtn.id = 'btn-fire'; fireBtn.textContent = '🔫 BẮN'; document.body.append(fireBtn);
 let holding = false;
 fireBtn.onpointerdown = e => { e.preventDefault(); holding = true; };
@@ -5299,50 +5469,75 @@ const streetStart = startRaceSession;
 startRaceSession = (list, mode) => {
   const on = mode === 'BOT' || mpManager.isHost ? gameMode === 'blast' : window.guestStreet === 'blast';
   if (blast) endBlast(true);
+  if (on && mode === 'BOT') {
+    const names = ['Gấu Trúc Lì Đòn', 'Mèo Nhanh Tay', 'Gấu Nâu Liều', 'Thỏ Bắn Tỉa', 'Vịt Đại Ca', 'Khủng Long Con'];
+    const kinds = ['panda', 'cat', 'bear', 'bunny', 'duck', 'dino'], colors = ['#ec4899', '#8b5cf6', '#ef4444', '#06b6d4', '#84cc16', '#f97316'];
+    list = list.concat(names.map((name, n) => ({ ...list[1], id: 'bot-x' + n, name, characterType: kinds[n], color: colors[n], driverColor: undefined })));
+  }
   streetStart(list, mode);
   if (!on) return;
   street = null; placeArena(); document.body.classList.add('street', 'blast');
   const extra = new THREE.Group(); arena.add(extra);
-  PILLARS.forEach(([x, z, r], n) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 4, 24), new THREE.MeshStandardMaterial({ color: [0xd23b4b, 0xf2f2f2, 0x2f8f5b][n % 3] })); m.position.set(x, 2, z); extra.add(m); });
-  const boxes = [[32, 0], [-32, 0], [0, 32], [0, -32], [13, 0], [-13, 0]].map(([x, z]) => {
-    const m = new THREE.Mesh(roundBox(1.8, 1.8, 1.8), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0x664400 })); m.position.set(x, 1.3, z); extra.add(m); return { m, wait: 0 }; });
+  const solid = (geo, c, x, y, z, map) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, map: map || null })); m.material.userData.clay = true; m.position.set(x, y, z); extra.add(m); return m; };
+  solid(new THREE.CircleGeometry(AR, 64).rotateX(-Math.PI / 2), 0xffffff, 0, 0.05, 0, paintTex(TEX.floor, 14, 14));
+  [[12, 0x37d6ff], [30, 0xffd23f], [AR - 1, 0xff5ce1]].forEach(([d, c]) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(d - 0.3, d, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c }));
+    ring.position.y = 0.09; extra.add(ring);
+  });
+  BLOCKS.forEach(([x, z, w, d, h], n) => {
+    const kind = n === 0 ? 'wall' : h > 4 ? 'steel' : h > 2.5 ? 'wall' : 'crate';
+    solid(new THREE.BoxGeometry(w, h, d), kind === 'steel' ? [0xd94f45, 0x3b82c4][n % 2] : 0xffffff, x, h / 2, z, paintTex(TEX[kind], kind === 'crate' ? 1 : Math.max(1, Math.round(Math.max(w, d) / 5)), 1));
+    solid(new THREE.BoxGeometry(w + 0.2, 0.18, d + 0.2), 0x2c313b, x, h, z);
+  });
+  RAMPS.forEach(([x, z, w, len, h, a]) => { // khối nêm
+    const geo = new THREE.BoxGeometry(w, 1, len, 1, 1, 1), p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) > 0 ? (p.getZ(k) / len + 0.5) * h + 0.02 : 0);
+    geo.computeVertexNormals(); solid(geo, 0xffffff, x, 0, z, paintTex(TEX.ramp, 2, 2)).rotation.y = a; });
+  const boxes = [[0, 0], [-36, 0], [36, 0], [0, -37], [0, 37], [-9, -22], [9, 22], [-22, 9], [22, -9]].map(([x, z]) => {
+    const y = ground(x, z) + 1.2;
+    const m = luckyCrate(); m.position.set(x, y + 0.3, z); extra.add(m); return { m, y: y + 0.3, wait: 0 }; });
   racers.forEach(r => {
-    Object.assign(r, { hp: 100, score: 0, cool: 0, gun: 'candy', ammo: 0, dead: 0 });
-    const g = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.3, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x39404d, metalness: 0.5 }));
-    g.position.set(0.95, 1.35, 0.5); r.mesh.add(g);
+    Object.assign(r, { hp: 100, score: 0, cool: 0, gun: 'pistol', ammo: 0, dead: 0, vy: 0, stuck: 0, gunShown: '' });
+    spawn(r); holdGun(r);
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 18;
     r.hpBar = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
     r.hpBar.scale.set(2.6, 0.36, 1); r.hpBar.position.y = 3.3; r.mesh.add(r.hpBar);
   });
   blast = { left: 150, shots: [], boxes };
 };
-function shoot(owner, x, z, yaw, w) {
-  const G = GUNS[w], m = ball(G.size, G.color); m.position.set(x, AY + 1.3, z); scene.add(m);
-  blast.shots.push({ m, owner, G, vx: Math.sin(yaw) * G.speed, vz: Math.cos(yaw) * G.speed, age: 0 });
+function shoot(owner, x, y, z, yaw, vy, w) {
+  const G = GUNS[w], big = w === 'rocket';
+  const m = new THREE.Mesh(new THREE.BoxGeometry(big ? 0.55 : 0.14, big ? 0.55 : 0.14, big ? 1.2 : 1.1), new THREE.MeshBasicMaterial({ color: big ? 0xff7a1a : 0xfff08a }));
+  m.position.set(x, y, z); m.rotation.y = yaw; scene.add(m);
+  blast.shots.push({ m, owner, G, vx: Math.sin(yaw) * G.v, vz: Math.cos(yaw) * G.v, vy, age: 0 });
 }
 function fire(r) {
   if (r.cool > 0 || r.dead > 0 || r.spinOutTimer > 0) return;
   const G = GUNS[r.gun]; r.cool = G.cd;
-  let yaw = r.yaw, best = 0.35; // tự ngắm nhẹ đối thủ phía trước
-  racers.forEach(o => { if (o === r || o.dead > 0 || o.pos.distanceTo(r.pos) > 40) return;
+  let yaw = r.yaw, vy = 0, best = 0.35; // tự ngắm nhẹ đối thủ phía trước, cả cao lẫn thấp
+  racers.forEach(o => { const dist = o.pos.distanceTo(r.pos); if (o === r || o.dead > 0 || dist > (G.range || 42)) return;
     const a = Math.atan2(o.pos.x - r.pos.x, o.pos.z - r.pos.z), d = Math.abs(Math.atan2(Math.sin(a - r.yaw), Math.cos(a - r.yaw)));
-    if (d < best) { best = d; yaw = a; } });
-  const x = r.pos.x + Math.sin(yaw) * 2.6, z = r.pos.z + Math.cos(yaw) * 2.6, w = r.gun;
-  shoot(r.id, x, z, yaw, w);
-  if (currentMode !== 'BOT') send({ type: 'SHOT', id: r.id, x, z, yaw, w });
-  if (r.gun !== 'candy' && --r.ammo <= 0) r.gun = 'candy';
+    if (d < best) { best = d; yaw = a; vy = (o.pos.y - r.pos.y) / Math.max(dist, 1) * G.v; } });
+  const x = r.pos.x + Math.sin(yaw) * 2.4, z = r.pos.z + Math.cos(yaw) * 2.4, y = r.pos.y + 1.4, w = r.gun;
+  flash(new THREE.Vector3(x, y, z), 0xffc04d, w === 'rocket' || w === 'shotgun' ? 0.7 : 0.35);
+  for (let k = 0; k < (G.p || 1); k++) {
+    const a = yaw + (Math.random() - 0.5) * (G.sp || 0) * 2;
+    shoot(r.id, x, y, z, a, vy, w);
+    if (currentMode !== 'BOT') send({ type: 'SHOT', id: r.id, x, y, z, yaw: a, vy, w });
+  }
+  if (r.gun !== 'pistol' && --r.ammo <= 0) r.gun = 'pistol';
 }
 function damage(v, ownerId, dmg) {
   v.hp = Math.max(0, v.hp - dmg);
   if (v.hp > 0) { if (currentMode !== 'BOT') send({ type: 'KO', victim: v.id, hp: v.hp }); return; }
   v.dead = 3; const a = racers.find(r => r.id === ownerId); if (a && a !== v) a.score++;
-  spawnHitSparkEffect(v.pos.clone(), 0xff5ca8);
+  spawnHitSparkEffect(v.pos.clone(), 0xff7a1a);
   if (currentMode !== 'BOT') send({ type: 'KO', victim: v.id, hp: 0, id: ownerId });
 }
 const streetMsg = window.onStreetMsg;
 window.onStreetMsg = d => {
   if (!blast) return streetMsg(d);
-  if (d.type === 'SHOT') return shoot(d.id, d.x, d.z, d.yaw, d.w);
+  if (d.type === 'SHOT') { const a = racers.find(r => r.id === d.id); if (a && a.gun !== d.w) a.gun = d.w; return shoot(d.id, d.x, d.y, d.z, d.yaw, d.vy, d.w); }
   const v = racers.find(r => r.id === d.victim); if (!v || d.type !== 'KO') return;
   v.hp = d.hp;
   if (d.hp <= 0) { v.dead = 3; const a = racers.find(r => r.id === d.id); if (a && a !== v) a.score++; }
@@ -5367,8 +5562,9 @@ updateLuckyBlocksAndRacers = (dt, now) => {
   racers.forEach(r => {
     r.cool -= dt;
     if (r.dead > 0) { r.dead -= dt; r.speed = 0;
-      if (r.dead <= 0) { r.hp = 100; r.gun = 'candy'; if (r.isLocal || currentMode === 'BOT') { const a = Math.random() * 7; r.pos.set(Math.cos(a) * 36, AY, Math.sin(a) * 36); r.yaw = Math.atan2(-r.pos.x, -r.pos.z); } } }
-    else if (live && r.isLocal) {
+      if (r.dead <= 0) { r.hp = 100; r.gun = 'pistol'; if (r.isLocal || currentMode === 'BOT') spawn(r); } }
+    const px = r.pos.x, pz = r.pos.z, py = r.pos.y;
+    if (r.dead > 0) {} else if (live && r.isLocal) {
       const i = inputState;
       let gas = (i.up ? 1 : 0) - (i.down ? 1 : 0), turn = (i.left ? 1 : 0) - (i.right ? 1 : 0);
       if (Math.abs(i.joyY) > 0.12) gas = -i.joyY;
@@ -5380,13 +5576,26 @@ updateLuckyBlocksAndRacers = (dt, now) => {
       racers.forEach(o => { const d = o === r || o.dead > 0 ? 1e9 : o.pos.distanceTo(r.pos); if (d < best) { best = d; t = o; } });
       const want = t ? Math.atan2(t.pos.x - r.pos.x, t.pos.z - r.pos.z) : r.yaw, diff = Math.atan2(Math.sin(want - r.yaw), Math.cos(want - r.yaw));
       r.steerVis = Math.max(-1, Math.min(1, diff * 2));
-      drive(r, best < 12 ? 0.3 : 0.65, r.steerVis, dt);
-      if (Math.abs(diff) < 0.25 && best < 32 && Math.random() < dt * 4) fire(r);
+      r.stuck -= dt;
+      const ahead = o => ground(r.pos.x + Math.sin(r.yaw + o) * 7, r.pos.z + Math.cos(r.yaw + o) * 7, 1.2) - (r.pos.y - AY) > 1.6;
+      if (ahead(0)) r.steerVis = ahead(0.8) ? -1 : 1; // né vật cản
+      if (r.stuck > 0) drive(r, -0.7, 1, dt); else drive(r, best < 12 ? 0.3 : 0.65, r.steerVis, dt);
+      if (Math.abs(diff) < 0.4 && best < 38 && Math.random() < dt * 4) fire(r);
     }
-    PILLARS.forEach(([x, z, rad]) => { const dx = r.pos.x - x, dz = r.pos.z - z, d = Math.hypot(dx, dz), min = rad + 1.4;
-      if (d < min && d > 0.01) { r.pos.x = x + dx / d * min; r.pos.z = z + dz / d * min; r.speed *= 0.94; } });
+    if (r.isLocal || (r.isBot && currentMode === 'BOT')) {
+      let y = py - AY; // drive() giữ y = AY nên tự tính độ cao ở đây
+      const g = ground(r.pos.x, r.pos.z), wall = ground(r.pos.x, r.pos.z, 1.1);
+      const blocked = g - y > 1 || (wall - y > 1.5 && wall > ground(px, pz, 1.1));
+      if (blocked) { r.pos.x = px; r.pos.z = pz; r.speed *= -0.25; r.stuck = r.isBot ? 0.7 : 0; }
+      const floor = ground(r.pos.x, r.pos.z);
+      if (floor >= y - 0.35) { r.vy = Math.max(0, (floor - y) / Math.max(dt, 0.001)); y = floor; }
+      else { r.vy -= 30 * dt; y = Math.max(floor, y + r.vy * dt); if (y === floor) r.vy = 0; } // bay khỏi dốc
+      r.pos.y = AY + y;
+    }
     r.mesh.visible = !(r.dead > 0);
-    r.mesh.position.copy(r.pos); r.mesh.rotation.set(0, r.yaw, 0);
+    r.mesh.position.copy(r.pos);
+    const nose = ground(r.pos.x + Math.sin(r.yaw), r.pos.z + Math.cos(r.yaw)) - ground(r.pos.x - Math.sin(r.yaw), r.pos.z - Math.cos(r.yaw));
+    r.mesh.rotation.order = 'YXZ'; r.mesh.rotation.set(Math.abs(nose) < 1.6 ? -Math.atan(nose / 2) : 0, r.yaw, 0); holdGun(r);
     const u = r.mesh.userData;
     if (u.rig) u.rig(r.steerVis || 0, Math.abs(r.speed) > 4 ? 1 : 0, 0, false, now);
     (u.spinWheels || []).forEach(w => w.rotation.x += r.speed * dt * 1.8);
@@ -5394,29 +5603,322 @@ updateLuckyBlocksAndRacers = (dt, now) => {
       c.fillStyle = r.hp > 40 ? '#22c55e' : '#ef4444'; c.fillRect(3, 3, 1.22 * r.hp, 12); r.hpBar.material.map.needsUpdate = true; r.hpBar.userData.hp = r.hp; }
   });
   blast.boxes.forEach(b => {
-    b.wait -= dt; b.m.visible = b.wait <= 0; b.m.rotation.y += dt * 2;
+    b.wait -= dt; b.m.visible = b.wait <= 0; b.m.rotation.y += dt * 1.6; b.m.position.y = b.y + Math.sin(blast.left * 3 + b.m.position.x) * 0.25;
     if (b.wait > 0) return;
-    const r = racers.find(o => !(o.dead > 0) && Math.hypot(o.pos.x - b.m.position.x, o.pos.z - b.m.position.z) < 2.6);
+    const r = racers.find(o => !(o.dead > 0) && Math.hypot(o.pos.x - b.m.position.x, o.pos.z - b.m.position.z) < 2.6 && Math.abs(o.pos.y - AY + 1.5 - b.y) < 2.2);
     if (!r) return;
-    b.wait = 7;
+    b.wait = 7; flash(b.m.position, 0x37d6ff, 1.4);
     const roll = Math.random();
-    if (roll < 0.3) r.hp = Math.min(100, r.hp + 40); else { r.gun = roll < 0.7 ? 'gum' : 'snow'; r.ammo = GUNS[r.gun].ammo; }
-    if (r.isLocal) showToast(roll < 0.3 ? '❤ +40 máu' : GUNS[r.gun].n);
+    const list = ['smg', 'shotgun', 'rifle', 'sniper', 'rocket'];
+    if (roll < 0.2) r.hp = Math.min(100, r.hp + 40); else { r.gun = list[Math.floor(Math.random() * list.length)]; r.ammo = GUNS[r.gun].ammo; }
+    if (r.isLocal) showToast(roll < 0.2 ? '❤ +40 máu' : GUNS[r.gun].n);
   });
   blast.shots = blast.shots.filter(b => {
-    b.age += dt; b.m.position.x += b.vx * dt; b.m.position.z += b.vz * dt;
+    b.age += dt;
     const p = b.m.position;
-    let gone = b.age > 1.3 || Math.hypot(p.x, p.z) > AR || PILLARS.some(([x, z, rad]) => Math.hypot(p.x - x, p.z - z) < rad);
-    if (!gone) { const v = racers.find(o => o.id !== b.owner && !(o.dead > 0) && Math.hypot(p.x - o.pos.x, p.z - o.pos.z) < 1.6 + b.G.size);
-      if (v) { gone = true; spawnHitSparkEffect(p.clone(), b.G.color); if (currentMode === 'BOT' || v.isLocal) damage(v, b.owner, b.G.dmg); } }
+    let gone = false, victim = null;
+    const steps = Math.ceil(b.G.v * dt / 0.8); // đi từng bước nhỏ để không xuyên tường
+    for (let k = 0; k < steps && !gone; k++) {
+      p.x += b.vx * dt / steps; p.z += b.vz * dt / steps; p.y += b.vy * dt / steps;
+      gone = b.age > (b.G.life || 1.3) || Math.hypot(p.x, p.z) > AR || p.y - AY < ground(p.x, p.z);
+      victim = racers.find(o => o.id !== b.owner && !(o.dead > 0) && Math.hypot(p.x - o.pos.x, p.z - o.pos.z) < 1.7 && Math.abs(p.y - o.pos.y - 1.2) < 1.8);
+      if (victim) gone = true;
+    }
+    if (gone) {
+      const hit = b.G.splash ? racers.filter(o => o.id !== b.owner && !(o.dead > 0) && o.pos.distanceTo(p) < b.G.splash) : victim ? [victim] : [];
+      if (b.G.splash) { flash(p, 0xff7a1a, 2.6); flash(p, 0xfff08a, 1.4); }
+      hit.forEach(v => { spawnHitSparkEffect(p.clone(), 0xffd23f); if (currentMode === 'BOT' || v.isLocal) damage(v, b.owner, b.G.dmg); });
+    }
     if (gone) scene.remove(b.m);
     return !gone;
   });
   if (me && currentMode !== 'BOT' && now - netAt > 0.066) { netAt = now; mpManager.broadcastLocalRacerState(me); }
   if (!live) return;
   blast.left -= dt;
-  hud.textContent = `⏱ ${Math.ceil(blast.left)}s • ${me.dead > 0 ? '💥 Hồi sinh...' : '❤ ' + me.hp}\n${GUNS[me.gun].n}${me.gun === 'candy' ? '' : ' x' + me.ammo}\n` + [...racers].sort((a, b) => b.score - a.score).slice(0, 3).map(r => `${r.name}: ${r.score}`).join('  |  ');
+  hud.textContent = `⏱ ${Math.ceil(blast.left)}s • ${me.dead > 0 ? '💥 Hồi sinh...' : '❤ ' + me.hp}\n${GUNS[me.gun].n}${me.gun === 'pistol' ? '' : ' x' + me.ammo}\n` + [...racers].sort((a, b) => b.score - a.score).slice(0, 3).map(r => `${r.name}: ${r.score}`).join('  |  ');
   if (blast.left <= 0) endBlast();
+};
+// ===== BOY PHỐ: RƯỢT ĐUỔI ĐÊM SÀI GÒN =====
+let chase = null;
+const CY = 600;
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+function cube(p, w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; }
+function textSign(text, color) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); g.fillStyle = '#140b24'; g.fillRect(0, 0, 256, 64);
+  g.fillStyle = color; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
+}
+function windowsMat(base) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 64, 128);
+  for (let y = 6; y < 122; y += 14) for (let x = 6; x < 58; x += 14) { g.fillStyle = Math.random() < 0.45 ? '#ffd98a' : '#1b2338'; g.fillRect(x, y, 8, 9); }
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
+}
+function buildCity() {
+  const root = new THREE.Group(); root.position.y = CY;
+  const walls = ['#2a2440', '#1f3346', '#3a2533', '#24303a'].map(windowsMat);
+  const signs = [['PHỞ GẤU', '#ff5c8a'], ['CÀ PHÊ', '#5ce1ff'], ['BÁNH MÌ', '#ffd23f'], ['CƠM TẤM', '#7dff8a'], ['TRÀ SỮA', '#d98cff'], ['SỬA XE', '#ff9f43']].map(a => textSign(...a));
+  const road = new THREE.MeshStandardMaterial({ color: 0x2b2e38 }), walk = new THREE.MeshStandardMaterial({ color: 0x6b6258 });
+  const segs = [];
+  for (let n = 0; n < 16; n++) {
+    const g = new THREE.Group(); g.position.z = n * 20 - 40;
+    cube(g, 22, 0.4, 20, road, 0, -0.2, 0);
+    [-3.6, 3.6].forEach(x => cube(g, 0.2, 0.05, 7, basic(0xf2f2f2), x, 0.04, 0));
+    [-1, 1].forEach(side => {
+      cube(g, 6, 0.6, 20, walk, side * 14, 0, 0);
+      [-5, 5].forEach(z => { const h = 7 + Math.random() * 17; cube(g, 8, h, 9, walls[Math.floor(Math.random() * 4)], side * 21, h / 2, z);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), signs[Math.floor(Math.random() * signs.length)]);
+        sign.position.set(side * 14.4, 3.6 + Math.random() * 1.8, z); sign.rotation.y = Math.PI; g.add(sign);
+        cube(g, 0.14, 3.6, 0.14, basic(0x3a3f4a), side * 16.4, 1.8, z + 0.1); });
+      cube(g, 0.25, 6, 0.25, basic(0x3a3f4a), side * 11.6, 3, side * 6); cube(g, 1.4, 0.3, 0.5, basic(0xffe6a0), side * 10.9, 6, side * 6);
+    });
+    root.add(g); segs.push(g);
+  }
+  const sky = new THREE.Group(); // tháp cao và tháp đồng hồ ở xa
+  [[-6, 26, 8], [-5, 36, 6], [-4, 44, 4], [-3, 50, 2.4]].forEach(([x, h, w], n) => cube(sky, w, h, w, walls[1], x - 34 + n * 1.5, h / 2, 0));
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 4, 40, 8), walls[3]); tower.position.set(34, 20, 0); sky.add(tower);
+  cube(sky, 9, 1, 6, basic(0x6ee7ff), 35, 30, 0);
+  cube(sky, 7, 14, 4, basic(0xd9b98a), 18, 7, 8); cube(sky, 3.4, 3.4, 0.3, basic(0xffffff), 18, 11, 5.8);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(4, 20, 14), basic(0xfff4cc)); moon.position.set(-20, 55, 10); sky.add(moon);
+  root.add(sky); scene.add(root);
+  return { root, segs, sky };
+}
+function police(type) { // gấu công an
+  const m = createCarMesh('#e8edf5', { characterType: 'bear', vehicleType: type });
+  const d = m.userData.driverGroup;
+  const mat = c => new THREE.MeshStandardMaterial({ color: c });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.4, 0.26, 18), mat(0x3f6b3a)); cap.position.set(0, 1.62, 0); d.add(cap);
+  cube(d, 0.5, 0.06, 0.3, mat(0x111111), 0, 1.5, 0.44); cube(d, 0.14, 0.14, 0.04, basic(0xffd23f), 0, 1.66, 0.45);
+  cube(d, 0.74, 0.36, 0.56, mat(0x9aad4a), 0, 0.42, 0.06);
+  m.userData.siren = [-0.2, 0.2].map(x => cube(m, 0.3, 0.24, 0.24, basic(0xff2a2a), x, type === 'foot' ? 3.2 : 3, -0.2));
+  return m;
+}
+function barrier() {
+  const g = new THREE.Group();
+  for (let k = 0; k < 6; k++) cube(g, 0.55, 0.6, 0.3, basic(k % 2 ? 0xffffff : 0xd62f2f), -1.4 + k * 0.56, 1, 0);
+  [-1.4, 1.4].forEach(x => cube(g, 0.2, 1.2, 0.7, basic(0x333333), x, 0.6, 0));
+  return g;
+}
+function endChase() {
+  if (!chase) return;
+  const c = chase; chase = null;
+  scene.remove(c.city.root); c.items.forEach(o => scene.remove(o.m)); c.cops.forEach(m => scene.remove(m));
+  scene.background = c.bg; scene.fog = c.fog;
+  hud.innerHTML = ''; document.body.classList.remove('street', 'chase');
+}
+const preChaseStart = startRaceSession;
+startRaceSession = (list, mode) => {
+  endChase();
+  const on = mode === 'BOT' || mpManager.isHost ? gameMode === 'chase' : window.guestStreet === 'chase';
+  const old = playerProfile.vehicleType;
+  if (on) { playerProfile.vehicleType = 'moto'; list = mode === 'BOT' ? list.slice(0, 1) : list.map(p => ({ ...p, vehicleType: 'moto' })); }
+  preChaseStart(list, mode);
+  playerProfile.vehicleType = old;
+  if (!on) return;
+  const me = racers.find(r => r.isLocal);
+  racers.forEach((r, n) => { r.out = null; r.pos.set([0, 4, -4, 8, -8][n % 5], CY, 0); r.yaw = 0; });
+  me.pos.set(me.pos.x, CY, 0); me.yaw = 0; me.speed = 0;
+  const spear = new THREE.Group(); spear.position.set(0.75, 0.6, 0.2); spear.rotation.x = -0.75; // phóng lợn cầm tay
+  const rod = (r1, r2, h, c, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, metalness: 0.5, roughness: 0.3 })); o.position.z = z; spear.add(o); };
+  rod(0.06, 0.06, 3, 0x7a4a26, 0.6); rod(0.09, 0.09, 0.15, 0xb8860b, 2.1); rod(0, 0.16, 0.9, 0xdfe6ee, 2.65);
+  me.mesh.userData.driverGroup.add(spear);
+  chase = { seed: (mode === 'BOT' ? Math.random() * 1e9 : window.chaseSeed || 1) >>> 0, mp: mode !== 'BOT', city: buildCity(), items: [], cops: [police('moto'), police('moto')], x: me.pos.x, dist: 0, hits: 0, safe: 0, next: 190, t: 0, bg: scene.background, fog: scene.fog };
+  chase.cops.forEach(m => scene.add(m));
+  scene.background = new THREE.Color(0x0b1030); scene.fog = new THREE.Fog(0x0b1030, 60, 230);
+  document.body.classList.add('street', 'chase');
+};
+const preChaseUpdate = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  if (!chase) return preChaseUpdate(dt, now);
+  if (gameState === 'MENU') return endChase();
+  const me = racers.find(r => r.isLocal), c = chase, live = gameState === 'RACING' && me.out === null;
+  // mọi máy dùng chung số ngẫu nhiên nên chốt chặn giống hệt nhau
+  const rand = () => { c.seed = (c.seed + 0x6D2B79F5) >>> 0; let t = Math.imul(c.seed ^ c.seed >>> 15, 1 | c.seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  c.t += dt; c.safe -= dt;
+  let turn = 0;
+  if (live) {
+    const i = inputState;
+    turn = (i.left ? 1 : 0) - (i.right ? 1 : 0);
+    if (Math.abs(i.joyX) > 0.12) turn = -i.joyX;
+    const gas = Math.abs(i.joyY) > 0.12 ? -i.joyY : (i.up ? 1 : 0) - (i.down ? 1 : 0);
+    const want = Math.min(62, 30 + c.dist / 70) * (c.safe > 0 ? 0.65 : 1) + gas * 8;
+    me.speed += (want - me.speed) * Math.min(1, dt * 1.5);
+    c.x = Math.max(-9.2, Math.min(9.2, c.x + turn * 17 * dt));
+    c.dist += me.speed * dt;
+    me.pos.set(c.x, CY, c.dist);
+    while (c.dist + 130 > c.next) { // chốt chặn phía trước, luôn chừa đường né
+      const z = c.next, lane = [-7, 0, 7], first = Math.floor(rand() * 3), two = rand() < 0.4;
+      (z > 600 && two ? [first, (first + 1) % 3] : [first]).forEach(n => { const cop = rand() < 0.6, m = cop ? police('foot') : barrier();
+        m.position.set(lane[n], CY, z); if (cop) m.rotation.y = Math.PI; scene.add(m); c.items.push({ m, x: lane[n], z, w: cop ? 1.6 : 2.3 }); });
+      c.next += Math.max(30, 55 - z / 80);
+    }
+    c.items = c.items.filter(o => {
+      if (c.safe <= 0 && Math.abs(c.dist - o.z) < 1.6 && Math.abs(c.x - o.x) < o.w) { c.hits++; c.safe = 1.3; me.speed *= 0.5; spawnHitSparkEffect(me.pos.clone(), 0xff5c5c); }
+      if (o.z < c.dist - 25) { scene.remove(o.m); return false; }
+      return true;
+    });
+    if (c.dist > 15) c.city.segs.forEach(g => { if (g.position.z < c.dist - 50) g.position.z += 320; });
+  }
+  c.city.sky.position.z = c.dist + 190;
+  racers.forEach(r => { if (r.isLocal) return; // bạn bè
+    r.mesh.visible = r.out === null; r.mesh.position.set(r.pos.x, CY + 0.55, r.pos.z); r.mesh.rotation.order = 'YXZ'; r.mesh.rotation.set(-0.42, 0, 0);
+    if (r.mesh.userData.rig) r.mesh.userData.rig(0, 1, 0, false, now); });
+  if (c.mp && me.out === null && now - (c.sent || 0) > 0.066) { c.sent = now; mpManager.broadcastLocalRacerState(me); }
+  if (me.out !== null) { // đã bị tóm: xem người dẫn đầu
+    const lead = racers.filter(r => r.out === null).sort((a, b) => b.pos.z - a.pos.z)[0];
+    if (lead) { me.pos.set(lead.pos.x, CY, lead.pos.z - 4); c.dist = me.pos.z; }
+    me.mesh.visible = false; c.city.segs.forEach(g => { if (g.position.z < c.dist - 50) g.position.z += 320; });
+  }
+  const spin = c.safe > 0 ? Math.sin(c.t * 30) * 0.25 : 0;
+  me.wheelie = (me.wheelie || 0) + ((me.speed > 20 && c.safe <= 0 ? 0.42 : 0) - (me.wheelie || 0)) * Math.min(1, dt * 4);
+  me.mesh.position.set(c.x, CY + me.wheelie * 1.3, c.dist); me.mesh.rotation.order = 'YXZ'; me.mesh.rotation.set(-me.wheelie, turn * 0.25 + spin, -turn * 0.22);
+  const u = me.mesh.userData; if (u.rig) u.rig(turn, 1, 0, false, now); (u.spinWheels || []).forEach(w => w.rotation.x += me.speed * dt * 1.8);
+  c.cops.forEach((m, n) => { // càng đụng nhiều, công an càng áp sát
+    const gap = [17, 11, 6, 1.5][Math.min(3, c.hits)];
+    const x = Math.max(-9, Math.min(9, c.x * 0.6 + (n ? 4.5 : -4.5) * (c.hits >= 3 ? 0.4 : 1)));
+    m.position.set(m.position.x + (x - m.position.x) * Math.min(1, dt * 3), CY, c.dist - gap - n * 2.5);
+    m.userData.siren.forEach((l, k) => l.material.color.set((Math.floor(c.t * 6) + k) % 2 ? 0xff2a2a : 0x2a6bff));
+    if (m.userData.rig) m.userData.rig(0, 1, 0, false, now);
+    m.userData.spinWheels.forEach(w => w.rotation.x += me.speed * dt * 1.8);
+  });
+  if (gameState !== 'RACING') return;
+  const lives = `${'❤'.repeat(Math.max(0, 3 - c.hits))}${'🖤'.repeat(Math.min(3, c.hits))}`;
+  if (me.out === null) {
+    hud.textContent = `🏍 ${Math.floor(c.dist)} m\n${lives}` + (c.mp ? `\nCòn ${racers.filter(r => r.out === null).length}/${racers.length} người` : '');
+    if (c.hits < 3) return;
+    me.out = Math.floor(c.dist);
+    if (me.out > (save.best.chase || 0)) { save.best.chase = me.out; store(); }
+    if (c.mp) chaseSend({ type: 'OUT', id: me.id, m: me.out });
+  }
+  if (c.mp && racers.some(r => r.out === null)) {
+    if (!hud.querySelector('button')) { hud.textContent = `🚓 Bạn bị tóm ở ${me.out} m, đang xem bạn bè...`;
+      const quit = document.createElement('button'); quit.textContent = 'Thoát'; quit.className = 'quit'; quit.onclick = leaveChase; hud.append(quit); }
+    return;
+  }
+  gameState = 'FINISHED';
+  hud.textContent = ''; const box = document.createElement('div'); box.className = 'result'; hud.append(box);
+  box.textContent = c.mp ? '🚓 Công an tóm hết rồi!\n' + [...racers].sort((a, b) => b.out - a.out).map((r, i) => `${i ? i + 1 + '.' : '🏆'} ${r.name}: ${r.out} m`).join('\n')
+    : `🚓 Bị gấu công an tóm!\nQuãng đường: ${me.out} m`;
+  if (!c.mp) { const again = document.createElement('button'); again.textContent = 'Chạy lại'; box.append(again);
+    again.onclick = () => { endChase(); gameMode = 'chase'; $('#settings [id*="bot"]').click(); }; }
+  const out = document.createElement('button'); out.textContent = 'Về menu'; box.append(out); out.onclick = leaveChase;
+};
+const chaseSend = d => mpManager.connections.forEach(x => { try { x.send(d); } catch (_) {} });
+function leaveChase() { endChase(); clearRacers(); gameState = 'MENU'; setScreen('MENU'); }
+const msgBeforeChase = window.onStreetMsg;
+window.onStreetMsg = d => {
+  if (d.type !== 'OUT') return msgBeforeChase(d);
+  const r = racers.find(x => x.id === d.id); if (r) r.out = d.m;
+};
+const baseScreen = setScreen;
+setScreen = (...args) => {
+  baseScreen(...args);
+  if (args[0] !== 'MENU') return;
+  endChase();
+  if (blast) endBlast(true);
+  if (arena) leaveArena();
+  street = null; hud.innerHTML = ''; document.body.classList.remove('street', 'chase', 'blast');
+  ['btn-eye', 'btn-skill'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+  if (['street', 'chase', 'blast'].includes(gameMode)) { gameMode = 'gp'; window.hostStreet = ''; rebuildWorldForMap(currentMapId); draw(); }
+  window.guestStreet = '';
+};
+const flatCamera = updateHudAndCamera;
+updateHudAndCamera = (...args) => {
+  flatCamera(...args);
+  const me = racers.find(r => r.isLocal);
+  if (!hill || !me) return;
+  camera.position.set(me.pos.x * 0.8, hy(me.pos.z - 12) + 6, me.pos.z - 12);
+  camera.lookAt(me.pos.x, hy(me.pos.z + 14) + 1, me.pos.z + 14);
+};
+// góc nhìn thứ nhất (FPS), dùng được mọi chế độ
+let fps = false;
+const eye = document.createElement('button'); eye.id = 'btn-eye'; document.body.append(eye);
+const eyeLabel = () => eye.textContent = fps ? '👁 Góc 1' : '🎥 Góc 3';
+const toggleEye = () => { fps = !fps; eyeLabel(); };
+eye.onclick = toggleEye; eyeLabel();
+addEventListener('keydown', e => { if (e.code === 'KeyV' && gameState !== 'MENU') toggleEye(); });
+const baseCamera = updateHudAndCamera;
+updateHudAndCamera = (...args) => {
+  baseCamera(...args);
+  const me = racers.find(r => r.isLocal), playing = gameState === 'RACING' || gameState === 'COUNTDOWN';
+  eye.style.display = playing ? 'block' : 'none';
+  if (!me || !playing) return;
+  const yaw = me.mesh.rotation.y, sx = Math.sin(yaw), cz = Math.cos(yaw);
+  if (fps) {
+    const h = me.pos.y + 2.55 + (me.wheelie || 0) * 1.2;
+    camera.position.set(me.pos.x + sx * 0.75, h, me.pos.z + cz * 0.75);
+    camera.lookAt(me.pos.x + sx * 20, h - 2.2, me.pos.z + cz * 20);
+  } else if (chase) {
+    camera.position.set(me.pos.x * 0.7, CY + 6, me.pos.z - 11);
+    camera.lookAt(me.pos.x, CY + 1.8, me.pos.z + 8);
+  }
+};
+// ===== ĐUA TRÊN TUYẾT =====
+let obstacles = [];
+const snowStart = startRaceSession;
+startRaceSession = (list, mode) => {
+  const snowy = currentMapId === SPECIAL && !['street', 'chase', 'blast'].includes(mode === 'BOT' || mpManager.isHost ? gameMode : window.guestStreet);
+  const old = playerProfile.vehicleType;
+  if (snowy) {
+    const mine = ['sled', 'jetski'].includes(old) ? old : 'jetski'; // chưa có thì mượn jetski (không có skill)
+    playerProfile.vehicleType = mine;
+    list = list.map((p, n) => ({ ...p, vehicleType: p.isLocal || p.id === playerProfile.id ? mine : ['sled', 'jetski'].includes(p.vehicleType) ? p.vehicleType : n % 2 ? 'jetski' : 'sled' }));
+  }
+  snowStart(list, mode);
+  playerProfile.vehicleType = old;
+  racers.forEach(r => r.snowRide = snowy ? (r.isLocal ? (['sled', 'jetski'].includes(old) ? old : 'jetski') : r.vehicleType || (r.mesh.userData.deer ? 'sled' : 'jetski')) : null);
+};
+const plainWorld = rebuildWorldForMap;
+rebuildWorldForMap = id => {
+  plainWorld(id); obstacles = [];
+  if (currentMapId !== SPECIAL || !scene) return;
+  const put_ = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c })); m.position.set(x, y, z); worldGroup.add(m); };
+  [0.13, 0.2, 0.27, 0.34, 0.42, 0.49, 0.57, 0.64, 0.71, 0.79, 0.86].forEach((t, i) => {
+    const p = getTrackSampleAtT(t); if (p.rampInfo.isAirGap || p.rampInfo.isLaunchLip) return;
+    const q = p.pt.clone().addScaledVector(p.right, [-5, 5, 0][i % 3]), { x, y, z } = q;
+    if (i % 2) { put_(new THREE.CylinderGeometry(0.35, 0.45, 1.2, 8), 0x6b4a36, x, y + 0.6, z); [0, 1, 2].forEach(n => put_(new THREE.ConeGeometry(1.8 - n * 0.45, 1.7, 10), 0x1f5c3d, x, y + 1.8 + n * 0.95, z)); }
+    else { put_(new THREE.SphereGeometry(1.35, 16, 12), 0xf4f8fc, x, y + 1.15, z); put_(new THREE.SphereGeometry(0.9, 16, 12), 0xf4f8fc, x, y + 2.9, z);
+      put_(new THREE.CylinderGeometry(0.6, 0.6, 0.9, 12), 0x202830, x, y + 4.1, z); put_(new THREE.TorusGeometry(0.75, 0.16, 8, 18).rotateX(Math.PI / 2), 0xc0262c, x, y + 2.15, z); }
+    obstacles.push(q);
+  });
+  worldGroup.children.forEach(o => o.visible = false); // sảnh hiện ngọn đồi
+  put_(new THREE.ConeGeometry(210, 170, 40), 0xf4f9ff, 70, 80, 0);
+  for (let i = 0; i < 70; i++) { const a = i * 2.4, k = 0.12 + (i % 17) / 20, x = 70 + Math.cos(a) * 205 * k, z = Math.sin(a) * 205 * k, y = 165 * (1 - k);
+    put_(new THREE.ConeGeometry(6, 18, 8), 0x1f5c3d, x, y + 6, z); }
+  for (let i = 0; i < 40; i++) { const k = i / 40, a = k * 5; put_(new THREE.SphereGeometry(4, 8, 8), 0xc0262c, 70 + Math.cos(a) * 215 * (k * 0.9 + 0.05), 172 * (0.95 - k * 0.9), Math.sin(a) * 215 * (k * 0.9 + 0.05)); }
+  clayify(worldGroup);
+};
+const flakes = []; let flakeNext = 0;
+function spray(r) { // tuyết bắn phía sau
+  if (!flakes.length) { const geo = new THREE.IcosahedronGeometry(0.22, 0), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let i = 0; i < 160; i++) { const f = new THREE.Mesh(geo, m); f.visible = false; f.userData = { v: new THREE.Vector3(), life: 0 }; scene.add(f); flakes.push(f); } }
+  const sx = Math.sin(r.yaw), cz = Math.cos(r.yaw);
+  [-1, 1].forEach(k => { const f = flakes[flakeNext++ % flakes.length], u = f.userData;
+    f.position.set(r.pos.x - sx * 1.8 + cz * k * 0.8, r.pos.y + 0.2, r.pos.z - cz * 1.8 - sx * k * 0.8);
+    const back = 4 + Math.random() * 6, out = k * (3 + Math.random() * 5);
+    u.v.set(sx * (r.speed * 0.6 - back) + cz * out, 4 + Math.random() * 6, cz * (r.speed * 0.6 - back) - sx * out);
+    u.life = 0.45; f.visible = true; });
+}
+const snowUpdate = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  snowUpdate(dt, now);
+  flakes.forEach(f => { if (!f.visible) return; const u = f.userData; u.life -= dt; u.v.y -= 20 * dt; f.position.addScaledVector(u.v, dt); f.scale.setScalar(Math.max(0.1, u.life * 2.2)); if (u.life <= 0) f.visible = false; });
+  if (street || chase || blast) return;
+  racers.forEach(r => {
+    const u = r.mesh.userData;
+    if (u.deer) { u.phase2 = (u.phase2 || 0) + r.speed * dt * 0.3;
+      u.deer.forEach(d => { d.legs.forEach((leg, n) => leg.rotation.x = Math.abs(r.speed) > 2 ? Math.sin(u.phase2 + (n < 2 ? 0 : Math.PI) + d.row) * 0.7 : 0); d.d.position.y = Math.abs(Math.sin(u.phase2 + d.row)) * (Math.abs(r.speed) > 2 ? 0.14 : 0); }); }
+    if (hill || currentMapId !== SPECIAL || gameState !== 'RACING') return;
+    if (r.speed > 15 && r.grounded !== false) spray(r);
+    r.safe = (r.safe || 0) - dt;
+    const sx = Math.sin(r.yaw), cz = Math.cos(r.yaw);
+    obstacles.forEach(o => {
+      const dx = o.x - r.pos.x, dz = o.z - r.pos.z, ahead = dx * sx + dz * cz, side = dx * cz - dz * sx;
+      if (r.isBot && ahead > 0 && ahead < 16 && Math.abs(side) < 3) { const push = (side > 0 ? -1 : 1) * 9 * dt; r.pos.x += cz * push; r.pos.z -= sx * push; } // bot tự né
+      if (r.safe <= 0 && dx * dx + dz * dz < 5.5 && Math.abs(r.pos.y - o.y) < 3) { r.safe = 2; spinOut(r); spawnHitSparkEffect(r.pos.clone(), 0xffffff); }
+    });
+  });
 };
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
@@ -5501,14 +6003,13 @@ function draw() {
   el('button', mid, '‹', go(-1)).className = 'arrow';
   const card = el('div', mid); card.className = 'card';
   card.append(mapPreview());
-  el('b', card, MAPS_CONFIG[sel.value].name); el('small', card, TOTAL_LAPS + ' vòng • cua gắt • giữ DRIFT khi ôm cua');
+  el('b', card, MAPS_CONFIG[sel.value].name); el('small', card, sel.value === SPECIAL ? 'Lao từ đỉnh đồi • né cây và người tuyết' : TOTAL_LAPS + ' vòng • cua gắt • giữ DRIFT khi ôm cua');
   el('button', mid, '›', go(1)).className = 'arrow';
   const modes = zone('lb-right');
-  [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ'], ['chaos', '🎁 Loạn đồ']].forEach(([k, n]) => {
+  [['gp', '🏆 Grand Prix'], ['time', '⏱ Tính giờ']].forEach(([k, n]) => {
     el('button', modes, n, () => { gameMode = k; draw(); }).className = gameMode === k ? 'on' : '';
   });
-  el('button', modes, '🎉 Giải trí', open('fun')).className = gameMode === 'street' || gameMode === 'blast' ? 'on' : '';
-  window.hostStreet = gameMode === 'street' || gameMode === 'blast' ? gameMode : '';
+  window.hostStreet = ['street', 'blast', 'chase'].includes(gameMode) ? gameMode : '';
   const bottom = zone('lb-bottom');
   el('button', bottom, '➕ Tạo phòng', () => left.querySelector('[id*="create"]').click());
   el('button', bottom, '🏁 BẮT ĐẦU', () => left.querySelector('[id*="bot"]').click()).className = 'start';
@@ -5637,13 +6138,13 @@ function drawModal() {
   }
   if (view === 'fun') {
     el('h3', head, '🎉 Chế độ giải trí'); el('button', head, '✕', () => { view = ''; draw(); });
-    el('h3', box, '🏍 Boy Phố');
-    el('div', box, 'Vào đấu trường, bốc đầu và đâm giáo. Hết máu bị loại, người cuối cùng thắng. ');
+    el('h3', box, '🏍 Boy Phố: Đêm Sài Gòn');
+    el('div', box, 'Bốc đầu chạy giữa phố đêm, lạng lách né chốt của gấu công an. Đụng 3 lần là bị tóm.' + (save.best.chase ? ` Kỷ lục: ${save.best.chase} m.` : ''));
     const r = el('div', box); r.className = 'row cards';
-    el('button', r, '🤖 Chơi với bot (4 người)', () => { view = ''; gameMode = 'street'; draw(); $('#settings [id*="bot"]').click(); });
-    el('button', r, '👥 Chơi chung', () => { view = ''; gameMode = 'street'; draw(); $('#settings [id*="create"]').click(); });
-    el('h3', box, '🍬 Đại Chiến Kẹo');
-    el('div', box, 'Lái xe bắn kẹo, nhặt hộp lấy súng mạnh và máu. Bị hạ thì hồi sinh, sau 150 giây ai hạ nhiều nhất thắng.');
+    el('button', r, '▶ Chạy một mình', () => { view = ''; gameMode = 'chase'; draw(); $('#settings [id*="bot"]').click(); });
+    el('button', r, '👥 Chơi chung', () => { view = ''; gameMode = 'chase'; draw(); $('#settings [id*="create"]').click(); });
+    el('h3', box, '🔫 Đấu Súng');
+    el('div', box, 'Lái xe nhảy dốc, nấp sau tường, nhặt thùng lấy súng và máu. Bị hạ thì hồi sinh, sau 150 giây ai hạ nhiều nhất thắng.');
     const r2 = el('div', box); r2.className = 'row cards';
     el('button', r2, '🤖 Chơi với bot', () => { view = ''; gameMode = 'blast'; draw(); $('#settings [id*="bot"]').click(); });
     el('button', r2, '👥 Chơi chung', () => { view = ''; gameMode = 'blast'; draw(); $('#settings [id*="create"]').click(); });
@@ -5699,6 +6200,7 @@ function options() {
   [['foot', '🏃 Chạy Bộ'], ['bike', '🚲 Xe Đạp'], ['tank', '🛡 Xe Tăng']].forEach(([v, n]) => addOpt('#garage-vehicle-select', v, n));
   save.owned.forEach(k => LIMITED[k] && !LIMITED[k].ride && addOpt('#garage-character-select', k, LIMITED[k].name));
   if (save.owned.includes('sled') || window.isAdmin) addOpt('#garage-vehicle-select', 'sled', '🛷 Xe Trượt Tuyết');
+  if (save.owned.includes('jetski') || window.isAdmin) addOpt('#garage-vehicle-select', 'jetski', '🚤 Jetski Tuyết');
 }
 addEventListener('DOMContentLoaded', () => {
   const name = $('#player-name-input');
@@ -5827,5 +6329,9 @@ body.street #btn-item-use{visibility:hidden}
 body:has(#main-menu:not(.hidden)) #btn-skill{visibility:hidden}</style>
 <style>#btn-fire{display:none;position:fixed;z-index:25;right:24px;bottom:max(36px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;border:3px solid #fff;background:#db2777dd;color:#fff;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
 body.blast #btn-fire{display:block}body.blast #btn-slash{display:none}</style>
+<style>body.chase #btn-slash,body.chase #btn-drift{display:none!important}
+#btn-eye{display:none;position:fixed;z-index:26;right:12px;top:max(72px,calc(env(safe-area-inset-top) + 66px));padding:8px 12px;border-radius:12px;border:2px solid #ffffff55;background:#0b1024cc;color:#fff;font-weight:900;font-size:13px}
+body.chase #street-hud{font-size:18px}#street-hud button.quit{display:block;margin:8px auto;pointer-events:auto;background:#ff8a1f;color:#3a1c00;padding:8px 20px;border-radius:12px}
+body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</style>
 </body>
 </html>
