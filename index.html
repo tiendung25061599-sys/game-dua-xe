@@ -666,34 +666,6 @@
         let garageRenderer = null;
         let garagePreviewMesh = null;
 
-        // ===== PHONG CÁCH ĐẤT SÉT =====
-        let clayTex = null;
-        function clayBump() {
-            if (clayTex) return clayTex;
-            const c = document.createElement('canvas'); c.width = c.height = 128;
-            const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
-            for (let i = 0; i < 260; i++) {
-                const v = Math.random() < 0.5 ? 105 : 150;
-                g.fillStyle = `rgba(${v},${v},${v},0.35)`;
-                g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 7, 0, 7); g.fill();
-            }
-            clayTex = new THREE.CanvasTexture(c);
-            clayTex.wrapS = clayTex.wrapT = THREE.RepeatWrapping;
-            return clayTex;
-        }
-        function clayify(root) {
-            root.traverse(o => {
-                [].concat(o.material || []).forEach(m => {
-                    if (!m.isMeshStandardMaterial && !m.isMeshLambertMaterial && !m.isMeshPhongMaterial) return;
-                    if (m.userData.clay) return;
-                    m.userData.clay = true;
-                    m.color.offsetHSL(0, -0.08, -0.03);
-                    if (m.isMeshStandardMaterial) { m.roughness = 0.95; m.metalness = 0; }
-                    if (m.isMeshPhongMaterial) m.shininess = 4;
-                    m.bumpMap = clayBump(); m.bumpScale = 0.03; addGrain(m); m.needsUpdate = true;
-                });
-            });
-        }
         function roundBox(w, h, d) { // khối hộp bo tròn như nặn tay
             const geo = new THREE.BoxGeometry(w, h, d, 6, 6, 6);
             const r = Math.min(w, h, d) * 0.45, p = geo.attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -917,7 +889,10 @@
             const exhSel = document.getElementById('garage-exhaust-select');
             if (exhSel) exhSel.value = playerProfile.exhaustStyle || 'twin_sport';
             const charSel = document.getElementById('garage-character-select');
-            if (charSel) charSel.value = playerProfile.characterType || 'bear';
+            if (charSel) {
+                charSel.value = [...charSel.options].some(o => o.value === playerProfile.characterType) ? playerProfile.characterType : 'bear';
+                playerProfile.characterType = charSel.value;
+            }
 
             const tagEl = document.getElementById('garage-live-tag');
             if (tagEl) {
@@ -927,7 +902,7 @@
                     cat: 'Mèo Bông',
                     duck: 'Vịt Bông',
                     panda: 'Gấu Trúc',
-                    dino: 'Khủng Long'
+                    dino: 'Khủng Long',
                 };
                 const hatLabels = {
                     sport: 'Mũ Thể Thao',
@@ -1456,17 +1431,6 @@
             });
         }
 
-        function addGrain(m) { // hạt cát nhám, bám theo vật thể
-            m.onBeforeCompile = sh => {
-                sh.uniforms.uGrain = { value: m.userData.grain === undefined ? 1 : m.userData.grain };
-                sh.vertexShader = 'varying vec3 vG;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-                    '#include <begin_vertex>\n vG = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));');
-                sh.fragmentShader = 'uniform float uGrain;\nvarying vec3 vG;\nfloat h1(vec3 p){return fract(sin(dot(p, vec3(12.99,78.23,37.72)))*43758.55);}\nfloat gh(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}\n' +
-                    sh.fragmentShader.replace('#include <color_fragment>',
-                    '#include <color_fragment>\n float fade = clamp(1.0 - length(vViewPosition) / 60.0, 0.0, 1.0);\n diffuseColor.rgb *= 1.0 + uGrain * ((gh(vG * 22.0) - 0.5) * 0.22 * fade + (gh(vG * 4.0) - 0.5) * 0.07);');
-            };
-        }
-
         // ===== TIA LỬA DRIFT (dùng lại 90 hạt) =====
         const sparks = [];
         let sparkNext = 0;
@@ -1535,7 +1499,6 @@
             buildLuckyBlocks();
             if (scene) buildClayDecor();
             if (scene) clearRoad();
-            if (scene) clayify(scene);
         }
 
         function getRamp45ProfileAtT(cfg, t) {
@@ -2183,7 +2146,8 @@
 
             const opts = customOpts || {};
             const isMoto = opts.vehicleType === 'moto';
-            const charType = opts.characterType || 'bear';
+            const allowedCharacters = ['bear', 'bunny', 'cat', 'duck', 'panda', 'dino'];
+            const charType = allowedCharacters.includes(opts.characterType) ? opts.characterType : 'bear';
             const colorNum = new THREE.Color(hexColor || '#ef4444');
             const trimHex = opts.trimColor || '#ffffff';
             const trimNum = new THREE.Color(trimHex);
@@ -2193,7 +2157,7 @@
                 cat: '#fed7aa',
                 duck: '#fde047',
                 panda: '#f8fafc',
-                dino: '#4ade80'
+                dino: '#4ade80',
             };
             const driverSuitHex = defaultCharColors[charType] || defaultCharColors.bear;
             const driverSuitNum = new THREE.Color(driverSuitHex);
@@ -2810,7 +2774,6 @@
             };
             void boostAuraMat;
 
-            clayify(carGroup);
             return carGroup;
         }
 
@@ -2867,7 +2830,6 @@
         }
 
         function startRaceSession(list, mode) {
-            setTimeout(() => scene && clayify(scene), 0); // hộp quà mới tạo
             currentMode = mode || 'BOT';
             timeStopGlobalTimer = 0;
             timeStopCasterId = null;
@@ -4518,8 +4480,14 @@
 <script>
 (() => {
 const $ = q => document.querySelector(q);
-const fresh = () => ({ uid: Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', owned: [], friends: [], best: {}, chests: 0, shards: 0 });
-let save = fresh(), key = '';
+const fresh = () => ({ uid: Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', avatar: '🐻', nameChangedAt: 0, owned: [], friends: [], best: {}, chests: 0, shards: 0 });
+let save = fresh(), key = '', isGuest = false;
+const PROFILE_AVATARS = ['🐻','🐰','🐱','🐼','🦊','🐸','🐵','🐨','🐯','🐷','🐮','🐧','🐥','🦄','🐲','👻','🤖','👽','⭐','🏎️','🚗','🏁'];
+const NAME_COOLDOWN = 7 * 24 * 60 * 60 * 1000;
+const guestProfile = () => read('gbgp_guest_profile', {});
+const profileNameReadyAt = () => (Number(save.nameChangedAt) || 0) + NAME_COOLDOWN;
+const profileNameRemaining = () => Math.max(0, profileNameReadyAt() - Date.now());
+function formatProfileWait(ms) { const days=Math.floor(ms/86400000), hours=Math.floor(ms%86400000/3600000), mins=Math.ceil(ms%3600000/60000); return `${days} ngày ${hours} giờ ${mins} phút`; }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
 const accounts = read('gbgp_acc', {});
 // ===== FIREBASE: tài khoản dùng được trên nhiều máy =====
@@ -4552,6 +4520,7 @@ async function push() {
   } catch (_) { showToast('Chưa lưu được lên mạng, sẽ thử lại'); clearTimeout(saveTimer); saveTimer = setTimeout(push, 15000); }
 }
 const store = () => {
+  if (isGuest && !session) { put('gbgp_guest_profile', { name: save.name, avatar: save.avatar || '🐻', nameChangedAt: save.nameChangedAt || 0 }); return; }
   if (!key || !session) return;
   put('gbgp_cache', { uid: session.uid, data: save, dirty: true });
   clearTimeout(saveTimer); saveTimer = setTimeout(push, 600);
@@ -4608,7 +4577,8 @@ async function openAccount(name) {
     const local = accounts['u:' + (name || '').toLowerCase()];
     data = { ...(local ? local.data : {}), name };
   }
-  key = session.uid; save = { ...fresh(), ...data };
+  key = session.uid; isGuest = false; save = { ...fresh(), ...data };
+  save.avatar = save.avatar || '🐻'; save.nameChangedAt = Number(save.nameChangedAt) || 0;
   for (const f of ['owned', 'friends']) save[f] = save[f] || [];
   save.best = save.best || {};
   let mail = '';
@@ -4693,8 +4663,6 @@ function scenery(id) {
 const baseWorld = rebuildWorldForMap;
 rebuildWorldForMap = id => {
   baseWorld(id);
-  if (scene) { scenery(currentMapId); clayify(worldGroup); }
-  if (scene) { themeScenery(currentMapId); clayify(scene); }
   if (snow) { scene.remove(snow); snow = null; }
   if (currentMapId !== SPECIAL || !scene) return;
   const part = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c })); m.position.set(x, y, z); worldGroup.add(m); };
@@ -5073,7 +5041,7 @@ createCarMesh = function (color, o = {}) {
     const ref = new THREE.Color('#' + furHex); ref.offsetHSL(0, -0.08, -0.03);
     u.driverGroup.traverse(m => {
       const h = m.material && m.material.color && m.material.color.getHexString();
-      if (h === furHex || h === ref.getHexString()) { m.material = m.material.clone(); addGrain(m.material); m.material.color.set(lim.fur); }
+      if (h === furHex || h === ref.getHexString()) { m.material = m.material.clone(); m.material.color.set(lim.fur); }
     });
     const d0 = u.driverGroup;
     void d0;
@@ -5097,7 +5065,6 @@ createCarMesh = function (color, o = {}) {
   }
   buildRide(car, color, o.vehicleType || 'kart');
   addRig(u, o);
-  clayify(car);
   return car;
 };
 
@@ -5194,7 +5161,6 @@ function buildArena() {
     part(new THREE.CylinderGeometry(0.2, 0.25, 7, 8), 0x30343c, Math.cos(a + 0.26) * (AR + 3), 3.5, Math.sin(a + 0.26) * (AR + 3));
     part(new THREE.SphereGeometry(0.6, 10, 8), 0xffe9a6, Math.cos(a + 0.26) * (AR + 3), 7.2, Math.sin(a + 0.26) * (AR + 3));
   }
-  clayify(arena); scene.add(arena);
 }
 function placeArena() { // đứng quanh sân, quay mặt vào giữa
   buildArena();
@@ -5937,11 +5903,10 @@ rebuildWorldForMap = id => {
   for (let i = 0; i < 70; i++) { const a = i * 2.4, k = 0.12 + (i % 17) / 20, x = 70 + Math.cos(a) * 205 * k, z = Math.sin(a) * 205 * k, y = 165 * (1 - k);
     put_(new THREE.ConeGeometry(6, 18, 8), 0x1f5c3d, x, y + 6, z); }
   for (let i = 0; i < 40; i++) { const k = i / 40, a = k * 5; put_(new THREE.SphereGeometry(4, 8, 8), 0xc0262c, 70 + Math.cos(a) * 215 * (k * 0.9 + 0.05), 172 * (0.95 - k * 0.9), Math.sin(a) * 215 * (k * 0.9 + 0.05)); }
-  clayify(worldGroup);
 };
 const flakes = []; let flakeNext = 0;
 function spray(r) { // tuyết bắn phía sau
-  if (!flakes.length) { const geo = new THREE.IcosahedronGeometry(0.22, 0), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  if (!flakes.length) { const geo = new THREE.IcosahedronGeometry(0.22, 0), m = new THREE.MeshBasicMaterial({ color: 0xd7e8f5, transparent: true, opacity: 1.0 });
     for (let i = 0; i < 160; i++) { const f = new THREE.Mesh(geo, m); f.visible = false; f.userData = { v: new THREE.Vector3(), life: 0 }; scene.add(f); flakes.push(f); } }
   const sx = Math.sin(r.yaw), cz = Math.cos(r.yaw);
   [-1, 1].forEach(k => { const f = flakes[flakeNext++ % flakes.length], u = f.userData;
@@ -6140,8 +6105,16 @@ function draw() {
   const zone = c => { const d = el('div', hub); d.className = c; return d; };
   const open = v => () => { view = v; draw(); };
   const top = zone('lb-top');
-  const who = el('div', top); who.className = 'chip';
-  el('b', who, '🐻'); el('span', who, `${save.name}${window.isAdmin ? ' 👑 ADMIN' : ''}\nID ${save.uid}`);
+  const who = el('div', top); who.className = 'chip profile-chip';
+  el('b', who, save.avatar || '🐻'); el('span', who, `${save.name}${window.isAdmin ? ' 👑 ADMIN' : ''}\nID ${save.uid}`);
+  who.setAttribute('role', 'button');
+  who.setAttribute('tabindex', '0');
+  who.setAttribute('aria-label', 'Mở hồ sơ người chơi');
+  who.title = 'Nhấn để mở hồ sơ người chơi';
+  who.addEventListener('click', () => { view = 'profile'; draw(); });
+  who.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); view = 'profile'; draw(); }
+  });
   const icons = el('div', top); icons.className = 'row';
   el('button', icons, '🎄 Sự kiện', open('event')).className = 'ev';
   el('button', icons, mail.length ? `📬 Thư (${mail.length})` : '📭 Hòm thư', open('mail')).className = mail.length ? 'on' : '';
@@ -6270,6 +6243,43 @@ function drawSettings(box, head) {
   }
   el('button', row(), key ? 'Đăng xuất' : 'Đăng nhập tài khoản', () => { try { localStorage.removeItem('gbgp_fb'); localStorage.removeItem('gbgp_cache'); } catch (_) {} location.reload(); });
 }
+function drawProfile(box, head) {
+  el('h3', head, '👤 Hồ sơ người chơi');
+  el('button', head, '✕', () => { view = ''; draw(); });
+  const preview = el('div', box); preview.className = 'profile-preview';
+  el('div', preview, save.avatar || '🐻').className = 'profile-big-avatar';
+  const who = el('div', preview, save.name || 'Tay Đua'); who.className = 'profile-display-name';
+  el('small', preview, `ID người chơi: ${save.uid}`);
+  el('h3', box, 'Chọn avatar (chỉ dùng icon)');
+  const grid = el('div', box); grid.className = 'profile-avatar-grid';
+  PROFILE_AVATARS.forEach(icon => {
+    const b = el('button', grid, icon, () => {
+      save.avatar = icon; store(); draw();
+    });
+    b.className = 'profile-avatar-option' + ((save.avatar || '🐻') === icon ? ' selected' : '');
+    b.setAttribute('aria-label', 'Chọn avatar ' + icon);
+  });
+  el('h3', box, 'Biệt danh');
+  const input = el('input', box); input.id = 'profile-nickname'; input.maxLength = 16;
+  input.placeholder = 'Nhập biệt danh mới (tối đa 16 ký tự)'; input.value = save.name || '';
+  const remaining = profileNameRemaining();
+  const note = el('small', box, remaining > 0 ? `⏳ Bạn có thể đổi biệt danh sau: ${formatProfileWait(remaining)}` : '✅ Bạn có thể đổi biệt danh ngay. Sau khi đổi sẽ bị khóa 7 ngày.');
+  note.className = 'profile-cooldown';
+  const saveBtn = el('button', box, remaining > 0 ? '🔒 Chưa thể đổi biệt danh' : '💾 Lưu biệt danh', () => {
+    const next = input.value.trim().replace(/\s+/g, ' ').slice(0, 16);
+    if (!next) return showToast('Biệt danh không được để trống');
+    if (profileNameRemaining() > 0) return showToast('Bạn cần chờ đủ 7 ngày mới đổi được biệt danh');
+    if (next === save.name) return showToast('Biệt danh này đang được sử dụng');
+    save.name = next; save.nameChangedAt = Date.now();
+    playerProfile.name = next;
+    const mainName = $('#player-name-input'); if (mainName) mainName.value = next;
+    store(); if (session) push();
+    showToast('Đã đổi biệt danh! Lần đổi tiếp theo sau 7 ngày.'); draw();
+  });
+  saveBtn.className = 'on'; saveBtn.disabled = remaining > 0;
+  if (remaining > 0) saveBtn.style.opacity = '.55';
+  el('small', box, 'Avatar có thể đổi bất cứ lúc nào. Biệt danh được lưu theo tài khoản; chế độ khách lưu trên thiết bị này.');
+}
 function drawModal() {
   let m = $('#modal');
   if (!m) { m = el('div', document.body); m.id = 'modal'; }
@@ -6278,6 +6288,7 @@ function drawModal() {
   const box = el('div', m); box.className = 'hub box ' + view;
   const head = el('div', box); head.className = 'top';
   if (view === 'settings') return drawSettings(box, head);
+  if (view === 'profile') return drawProfile(box, head);
   if (view === 'mail') {
     el('h3', head, '📬 Hòm thư'); el('button', head, '✕', () => { view = ''; draw(); });
     if (!session) el('div', box, 'Đăng nhập để dùng hòm thư.');
@@ -6364,7 +6375,8 @@ function options() {
 addEventListener('DOMContentLoaded', () => {
   const name = $('#player-name-input');
   if (save.name && name) name.value = playerProfile.name = save.name;
-  if (name) name.addEventListener('change', () => { save.name = name.value.trim().slice(0, 20); store(); draw(); });
+  save.avatar = save.avatar || '🐻'; save.nameChangedAt = Number(save.nameChangedAt) || 0;
+  if (name) { name.readOnly = true; name.addEventListener('change', () => { name.value = save.name || 'Tay Đua 1'; showToast('Hãy đổi biệt danh trong mục Hồ sơ để áp dụng giới hạn 7 ngày.'); }); }
   const map = $('#map-select');
   map.add(new Option(MAPS_CONFIG[SPECIAL].name, SPECIAL));
   $('#lg-go').onclick = login;
@@ -6372,7 +6384,7 @@ addEventListener('DOMContentLoaded', () => {
   $('#lg-pass2').onkeydown = e => { if (e.key === 'Enter') login(); };
   setTimeout(() => { try { drawCover(); } catch (e) { console.warn(e); } }, 50);
   $('#lg-guest').onclick = () => { // key rỗng nên store() không ghi gì
-    key = ''; save = { ...fresh(), name: 'Khách ' + Math.floor(Math.random() * 900 + 100) };
+    key = ''; isGuest = true; const gp = guestProfile(); save = { ...fresh(), name: gp.name || ('Khách ' + Math.floor(Math.random() * 900 + 100)), avatar: gp.avatar || '🐻', nameChangedAt: Number(gp.nameChangedAt) || 0 };
     playerProfile.name = $('#player-name-input').value = save.name;
     $('#login').style.display = 'none';
     options(); draw(); online();
@@ -6421,6 +6433,7 @@ addEventListener('DOMContentLoaded', () => {
 #main-menu .glass-panel>.hub{max-width:none;height:100%;display:grid;gap:10px;grid-template:"top top top" auto "left mid right" 1fr "bot bot bot" auto/auto 1fr auto}
 .lb-top{grid-area:top;display:flex;justify-content:space-between;align-items:center}
 .chip{display:flex;gap:10px;align-items:center;white-space:pre-line;background:#0008;border:2px solid #e8c56a;border-radius:40px;padding:6px 18px 6px 8px;font-size:13px;font-weight:800}
+.profile-chip{cursor:pointer;touch-action:manipulation;transition:transform .15s,box-shadow .15s}.profile-chip:active{transform:scale(.97)}.profile-chip:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
 .chip b{font-size:28px}
 .lb-left,.lb-right{display:flex;flex-direction:column;justify-content:center;gap:10px}
 .lb-left{grid-area:left}.lb-right{grid-area:right}
@@ -6497,3 +6510,14 @@ body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</s
 <style>#btn-eye{display:none!important}</style>
 </body>
 </html>
+<style>
+.profile-preview{display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:rgba(255,255,255,.08)}
+.profile-preview>div:first-child{flex-shrink:0}
+.profile-big-avatar{width:66px;height:66px;display:grid;place-items:center;font-size:42px;border-radius:18px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.22)}
+.profile-display-name{font-size:20px;font-weight:900}
+.profile-avatar-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.profile-avatar-option{min-width:0!important;min-height:52px!important;font-size:27px!important;padding:4px!important;background:rgba(255,255,255,.08)!important}
+.profile-avatar-option.selected{outline:3px solid #fbbf24;background:rgba(251,191,36,.22)!important}
+.profile-cooldown{display:block;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);line-height:1.5}
+#profile-nickname{width:100%;padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+</style>
