@@ -561,6 +561,26 @@
     </div>
 
     <script>
+    // SAND-SCULPT: chất điêu khắc cát (ít hạt), áp cho mọi vật liệu 3D
+    THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (sh) {
+        sh.vertexShader = 'varying vec3 vSand;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+            '#include <begin_vertex>\n vSand = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));');
+        sh.fragmentShader = `varying vec3 vSand;
+float sandHash(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(sandHash(i), sandHash(i + vec3(1,0,0)), f.x), mix(sandHash(i + vec3(0,1,0)), sandHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(sandHash(i + vec3(0,0,1)), sandHash(i + vec3(1,0,1)), f.x), mix(sandHash(i + vec3(0,1,1)), sandHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + sh.fragmentShader
+            .replace('#include <color_fragment>', `#include <color_fragment>
+  float sandFade = clamp(1.0 - length(vViewPosition) / 55.0, 0.0, 1.0);
+  diffuseColor.rgb *= 1.0 + (sandNoise(vSand * 22.0) - 0.5) * 0.16 * sandFade + (sandNoise(vSand * 4.0) - 0.5) * 0.05;`)
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.95);')
+            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 0.15;')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  normal = normalize(normal + (vec3(sandNoise(vSand * 13.0), sandNoise(vSand * 13.0 + 7.0), sandNoise(vSand * 13.0 + 19.0)) - 0.5) * 0.22 * clamp(1.0 - length(vViewPosition) / 45.0, 0.0, 1.0));`);
+    };
+    </script>
+    <script>
         const ROAD_WIDTH = 24;
         const TOTAL_LAPS = 3;
 
@@ -6174,11 +6194,12 @@ function mapPreview() {
   })(0);
   return canvas;
 }
-const prefs = Object.assign({ ui: 'auto', vol: 80, size: 100, pos: {} }, read('gbgp_prefs', {}));
+const prefs = Object.assign({ ui: 'auto', music: 55, vol: 80, size: 100, pos: {} }, read('gbgp_prefs', {}));
 const CONTROLS = [['joystick-zone', 'LÁI'], ['btn-drift', 'DRIFT'], ['btn-item-use', 'ĐỒ']];
 function applyPrefs() {
   put('gbgp_prefs', prefs);
   document.body.dataset.ui = prefs.ui;
+  window.musicVol = prefs.music;
   try { Tone.Destination.volume.value = prefs.vol ? 20 * Math.log10(prefs.vol / 100) : -Infinity; } catch (_) {}
   CONTROLS.forEach(([id]) => {
     const e = document.getElementById(id), p = prefs.pos[id];
@@ -6227,6 +6248,7 @@ function drawSettings(box, head) {
     i.oninput = () => { prefs[key_] = +i.value; t.textContent = `${label}: ${i.value}%`; applyPrefs(); };
   };
   slider('🔊 Âm lượng', 'vol', 0, 100);
+  slider('🎵 Nhạc nền', 'music', 0, 100);
   slider('🔘 Kích cỡ nút', 'size', 60, 150);
   const b = row();
   el('button', b, '✋ Chỉnh vị trí nút', editLayout);
@@ -6508,6 +6530,35 @@ body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</s
 <style>#speed-lines{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s;background:repeating-conic-gradient(from 0deg at 50% 52%,#fff0 0 5deg,#ffffff66 5.4deg,#fff0 6deg);-webkit-mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);animation:zoom .18s steps(3) infinite}
 @keyframes zoom{to{transform:rotate(6deg)}}</style>
 <style>#btn-eye{display:none!important}</style>
+<style>canvas:not(#cover-cv){filter:brightness(.8) saturate(.92)} /* độ sáng game: tăng .8 để sáng hơn */</style>
+<script>
+// ===== NHẠC NỀN: phát file sanh.mp3 (sảnh) và dua.mp3 (trong trận) đặt cạnh index.html =====
+(() => {
+  const tracks = {};
+  let ctx = null, gain = null;
+  addEventListener('pointerdown', () => {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      gain = ctx.createGain(); gain.connect(ctx.destination);
+      for (const [name, file] of [['lobby', 'sanh.mp3'], ['race', 'dua.mp3']]) {
+        const a = new Audio(file); a.loop = true; a.preload = 'auto';
+        ctx.createMediaElementSource(a).connect(gain); tracks[name] = a;
+      }
+    }
+    ctx.resume();
+  });
+  setInterval(() => {
+    if (!ctx) return;
+    const on = typeof soundFX !== 'undefined' && soundFX.enabled && !document.hidden;
+    gain.gain.value = on ? (window.musicVol === undefined ? 55 : window.musicVol) / 100 * 0.7 : 0;
+    const want = ['RACING', 'COUNTDOWN'].includes(gameState) ? 'race' : 'lobby';
+    for (const [name, a] of Object.entries(tracks)) {
+      if (name !== want || !gain.gain.value) { if (!a.paused) a.pause(); }
+      else if (a.paused && !a.error) a.play().catch(() => {});
+    }
+  }, 300);
+})();
+</script>
 </body>
 </html>
 <style>
