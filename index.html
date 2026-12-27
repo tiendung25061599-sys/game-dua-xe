@@ -4955,12 +4955,32 @@ function addRig(u, o) {
     }
   }
   const baseY = () => (foot ? 1.08 : d.userData.y ?? (d.userData.y = d.position.y));
+  let grip = null; // vô lăng hoặc tay lái xoay được
+  const barType = moto || tri, needWheel = ['tank', 'sled', 'bontam'].includes(o.vehicleType);
+  if (barType || needWheel) {
+    grip = new THREE.Group(); d.add(grip);
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1d2129, roughness: 0.9 }), trim = new THREE.MeshStandardMaterial({ color: 0xc9d1dc, roughness: 0.8 });
+    const part = (geo, m, x = 0, y = 0, z = 0) => { const p = new THREE.Mesh(geo, m); p.position.set(x, y, z); grip.add(p); return p; };
+    if (barType) {
+      const w = tri ? 0.52 : 0.42; grip.position.set(0, tri ? 0.5 : 0.3, tri ? 0.98 : 0.92);
+      part(new THREE.CylinderGeometry(0.05, 0.05, w * 2.3, 12).rotateZ(Math.PI / 2), trim);
+      [-w, w].forEach(x => part(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 12).rotateZ(Math.PI / 2), dark, x));
+      part(new THREE.SphereGeometry(0.12, 14, 10), dark).scale.set(1.4, 0.8, 0.9);
+    } else {
+      grip.position.set(0, 0.17, 0.66);
+      part(new THREE.TorusGeometry(0.27, 0.05, 12, 32), dark); part(new THREE.BoxGeometry(0.52, 0.05, 0.04), trim); part(new THREE.SphereGeometry(0.07, 12, 10), trim);
+    }
+  }
   u.rig = (steer, gas, brake, cheer, t) => {
+    const lift = u.fps ? 0.22 : 0, push = u.fps ? 0.1 : 0;
+    if (grip) { grip.position.set(0, (barType ? (tri ? 0.5 : 0.3) : 0.17) + lift, (barType ? (tri ? 0.98 : 0.92) : 0.66) + push); if (barType) grip.rotation.y = steer * 0.36; else grip.rotation.z = steer * 0.9; }
+    if (u.wheelRim) u.wheelRim.position.set(0, 1.06 + lift, 0.42 + push);
     [-1, 1].forEach((x, i) => {
       const sh = V(x * 0.36, 0.42, 0.02);
       // tay bám theo vành vô lăng khi bẻ lái
       let hand = moto ? V(x * 0.42, 0.3, 0.92 - x * steer * 0.16) : tri ? V(x * 0.52, 0.5, 0.98 - x * steer * 0.18)
         : V(x * 0.27 * Math.cos(steer * 0.9), 0.17 + x * 0.27 * Math.sin(steer * 0.9), 0.64);
+      if (u.fps) { hand.y += lift; hand.z += push; }
       if (cheer && i === 1) hand = V(0.62 + Math.sin(t * 14) * 0.1, 1.15, 0.1);
       const elbow = sh.clone().lerp(hand, 0.5).add(V(x * 0.17, -0.1, 0));
       place(arms[i][0], sh, elbow); place(arms[i][1], elbow, hand);
@@ -4968,7 +4988,7 @@ function addRig(u, o) {
       const hip = V(x * 0.2, 0.02, 0.02);
       let knee = hip.clone().add(V(x * 0.1, 0.12 - press * 0.3, 0.55));
       let sole = hip.clone().add(V(x * 0.08, -0.14 - press * 0.5, 1.0 + press)), tilt = -0.15;
-      if (moto) { knee = V(x * 0.46, -0.12, 0.5); sole = V(x * 0.48, -0.56, 0.52); tilt = 1.2; }
+      if (moto) { knee = V(x * 0.46, -0.12 - press * 0.25, 0.5); sole = V(x * 0.48, -0.56 - press * 0.7, 0.52 + press * 0.3); tilt = 1.2 + press * 2.2; }
       if (tank_) { knee = V(x * 0.25, -0.4, 0.2); sole = V(x * 0.25, -0.65, 0.3); tilt = 1.3; }
       if (foot) { // chạy bộ: nâng gối cao, gập cẳng chân, tay co đánh ngược nhịp
         const run = gas > 0.3, p = t * (t > 1e5 ? 0.013 : 13) + i * Math.PI;
@@ -4981,6 +5001,11 @@ function addRig(u, o) {
         const swing = run ? -Math.sin(p) * 0.95 : 0, out = V(x * 0.14, -Math.cos(swing) * 0.27, Math.sin(swing) * 0.27);
         const el2 = sh.clone().add(out), bendArm = run ? swing + 1.4 : 0.25;
         place(arms[i][0], sh, el2); place(arms[i][1], el2, el2.clone().add(V(0, -Math.cos(bendArm) * 0.26, Math.sin(bendArm) * 0.26)));
+        if (u.fps) {
+          const lift = run ? Math.sin(p + Math.PI) : -0.3, hand = V(x * 0.42, 0.55 + lift * 0.3, 0.8 + lift * 0.22);
+          const bent = sh.clone().lerp(hand, 0.5).add(V(x * 0.14, -0.18, 0));
+          place(arms[i][0], sh, bent); place(arms[i][1], bent, hand);
+        }
         d.position.y = baseY() + (run ? Math.abs(Math.cos(p)) * 0.09 : 0); d.rotation.x = run ? 0.14 : 0;
       }
       const act = u.act, k = act ? Math.min(1, act.t / act.dur) : 0, fast = act && (act.id === 'turbo_burst' || act.id === 'za_warudo');
@@ -5873,6 +5898,7 @@ const eye = document.createElement('button'); eye.id = 'btn-eye'; document.body.
 const eyeLabel = () => eye.textContent = fps ? '👁 Góc 1' : '🎥 Góc 3';
 const toggleEye = () => { fps = !fps; eyeLabel(); };
 eye.onclick = toggleEye; eyeLabel();
+addEventListener('keydown', e => { if (e.code === 'KeyV' && gameState !== 'MENU') toggleEye(); });
 
 const baseCamera = updateHudAndCamera;
 updateHudAndCamera = (...args) => {
@@ -5881,10 +5907,18 @@ updateHudAndCamera = (...args) => {
   eye.style.display = playing ? 'block' : 'none';
   if (!me || !playing) return;
   const yaw = me.mesh.rotation.y, sx = Math.sin(yaw), cz = Math.cos(yaw);
+  const u = me.mesh.userData, dg = u.driverGroup;
+  if (u.head) u.head.visible = !fps;
+  if (u.tail) u.tail.visible = !fps;
+  (u.scarf || []).forEach(m => m.visible = !fps);
+  u.fps = fps;
   if (fps) {
-    const h = me.pos.y + 2.55 + (me.wheelie || 0) * 1.2;
-    camera.position.set(me.pos.x + sx * 0.75, h, me.pos.z + cz * 0.75);
-    camera.lookAt(me.pos.x + sx * 20, h - 2.2, me.pos.z + cz * 20);
+    me.mesh.updateMatrixWorld(true);
+    const eyeAt = new THREE.Vector3(dg.position.x, dg.position.y + 1.2, dg.position.z - 0.35);
+    const look = eyeAt.clone().add(new THREE.Vector3(0, -1.7, 10)); // nhìn gần thẳng: thấy đường, tay lái ở mép dưới
+    camera.position.copy(u.chassisGroup.localToWorld(eyeAt));
+    camera.lookAt(u.chassisGroup.localToWorld(look));
+    if (camera.near > 0.1) { camera.near = 0.1; camera.updateProjectionMatrix(); }
   } else if (chase) {
     camera.position.set(me.pos.x * 0.7, CY + 6, me.pos.z - 11);
     camera.lookAt(me.pos.x, CY + 1.8, me.pos.z + 8);
@@ -6038,6 +6072,11 @@ updateHudAndCamera = (dt, now) => {
   if (moved) { camera.position.copy(held); moved = false; } // trả camera về chỗ gốc để hiệu ứng không cộng dồn
   still(dt, now);
   const me = racers.find(r => r.isLocal);
+  if (fps && me && ['RACING', 'COUNTDOWN'].includes(gameState)) {
+    if (camera.fov !== 72) { camera.fov = fov = 72; camera.updateProjectionMatrix(); }
+    const l = $('#speed-lines'); if (l) l.style.opacity = '0';
+    kick = shake = 0; was = {}; return;
+  }
   if (!me || gameState !== 'RACING') {
     if (fov !== 62 || camera.fov !== 62) { fov = camera.fov = 62; camera.updateProjectionMatrix(); }
     was = {}; kick = shake = 0; return;
@@ -6063,6 +6102,79 @@ updateHudAndCamera = (dt, now) => {
   camera.translateX((Math.random() - 0.5) * buzz); camera.translateY((Math.random() - 0.5) * buzz);
   const lines = $('#speed-lines');
   if (lines) lines.style.opacity = boost ? '1' : v > 58 ? '0.35' : '0';
+};
+// ===== THÚ BÔNG MỚI: bò, heo =====
+const NEW_PETS = { cow: ['🐮 Bò Sữa', 0xf4f1ea], pig: ['🐷 Heo Hồng', 0xf2a0b0] };
+const petBase = createCarMesh;
+createCarMesh = (color, o = {}) => {
+  const kind = o.characterType;
+  if (!NEW_PETS[kind]) return petBase(color, o);
+  const car = petBase(color, { ...o, characterType: 'bear' }), u = car.userData, d = u.driverGroup;
+  let old = null; (u.armGroups || []).forEach(a => a.traverse(m => { if (!old && m.isMesh) old = m.material; }));
+  const fur = old.clone(); fur.color.set(NEW_PETS[kind][1]);
+  const brown = new THREE.Color(0x9a5f32);
+  d.traverse(m => { if (!m.isMesh || !m.material.color) return; const c = m.material.color;
+    if (m.material === old || Math.hypot(c.r - brown.r, c.g - brown.g, c.b - brown.b) < 0.16) m.material = fur; });
+  const head = u.head || d.children.filter(c => c.isGroup && c.visible).sort((a, b) => b.position.y - a.position.y)[0];
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
+  const put = (p, geo, c, x, y, z, sx = 1, sy = sx, sz = sx) => { const m = new THREE.Mesh(geo, c.isMaterial ? c : M(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; };
+  const ball = r => new THREE.SphereGeometry(r, 20, 16);
+  // bỏ tai gấu (các khối nhô cao hai bên đầu); cừu, heo, ếch, bò có tai riêng
+  if (u.earPivots) u.earPivots.forEach(e => e.visible = false);
+  if (kind === 'pig') // gỡ mõm và mũi gấu
+    head.children.slice().forEach(m => { if (m.isMesh && m.position.z > 0.3 && m.position.y < 0.02 && Math.abs(m.position.x) < 0.1) m.visible = false; });
+  if (kind === 'cow') {
+    [-1, 1].forEach(x => { put(head, new THREE.ConeGeometry(0.09, 0.34, 12), 0xd9b98a, x * 0.28, 0.55, 0).rotation.z = -x * 0.5;
+      put(head, ball(0.16), fur, x * 0.55, 0.22, 0, 1.3, 0.7, 0.6); put(head, ball(0.16), 0x2a241f, x * 0.3, 0.2, 0.38, 1.1, 1.2, 0.35); });
+    put(head, ball(0.22), 0xf2a7b2, 0, -0.16, 0.5, 1.25, 0.8, 0.7);
+    [-0.09, 0.09].forEach(x => put(head, ball(0.035), 0x5a2a33, x, -0.14, 0.66));
+    put(d, ball(0.17), 0x2a241f, 0.26, 0.42, -0.22); put(d, ball(0.13), 0x2a241f, -0.24, 0.16, -0.3);
+  } else if (kind === 'pig') {
+    [-1, 1].forEach(x => { put(head, new THREE.ConeGeometry(0.2, 0.34, 4), fur, x * 0.34, 0.48, 0).rotation.z = -x * 0.4; });
+    put(head, new THREE.CylinderGeometry(0.19, 0.2, 0.2, 24).rotateX(Math.PI / 2), 0xe8788f, 0, -0.12, 0.54);
+    [-0.07, 0.07].forEach(x => put(head, ball(0.04), 0x7a2e40, x, -0.12, 0.65));
+    put(d, new THREE.TorusGeometry(0.1, 0.035, 8, 20, 5), fur, 0, 0.14, -0.5);
+  }
+  return car;
+};
+const petSelect = $('#garage-character-select');
+if (petSelect) Object.entries(NEW_PETS).forEach(([v, a]) => petSelect.add(new Option(a[0], v)));
+// ===== CHI TIẾT MODEL: gai lốp, ốc mâm, gương, đèn hậu, miệng, đường chỉ, khăn =====
+const bareMesh = createCarMesh;
+createCarMesh = (color, o = {}) => {
+  const car = bareMesh(color, o), u = car.userData, d = u.driverGroup, g = u.chassisGroup;
+  const M = (c, metal = 0, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, metalness: metal, roughness: rough });
+  const rubber = M(0x15171c), steel = M(0xd5dbe4, 0.5, 0.35), thread = M(0xf2e6cf), dummy = new THREE.Object3D();
+  const put = (p, geo, m, x, y, z) => { const n = new THREE.Mesh(geo, m); n.position.set(x, y, z); p.add(n); return n; };
+  u.spinWheels.forEach(w => {
+    const t = w.children.find(c => c.geometry && c.geometry.type === 'TorusGeometry'); if (!t) return;
+    const R = t.geometry.parameters.radius, T = t.geometry.parameters.tube;
+    if (T > 0.08) { const tread = new THREE.InstancedMesh(new THREE.BoxGeometry(T * 1.5, 0.05, 0.09), rubber, 22);
+      for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; dummy.position.set(0, Math.cos(a) * (R + T), Math.sin(a) * (R + T)); dummy.rotation.set(a, k % 2 ? 0.35 : -0.35, 0); dummy.updateMatrix(); tread.setMatrixAt(k, dummy.matrix); }
+      w.add(tread); }
+    [-1, 1].forEach(side => { for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; put(w, new THREE.SphereGeometry(0.035, 8, 6), steel, side * T * 0.62, Math.cos(a) * R * 0.42, Math.sin(a) * R * 0.42); } });
+  });
+  const type = o.vehicleType || 'kart';
+  if (type === 'kart' || type === 'moto') {
+    const paint = M(color, 0.1, 0.5), z = type === 'kart' ? 0.75 : 0.95, x0 = type === 'kart' ? 0.62 : 0.5, y0 = type === 'kart' ? 0.82 : 1.45;
+    [-1, 1].forEach(x => { // gương chiếu hậu
+      put(g, new THREE.CylinderGeometry(0.025, 0.025, 0.36, 8), steel, x * x0, y0 + 0.14, z).rotation.z = -x * 0.5;
+      put(g, new THREE.SphereGeometry(0.13, 18, 12), paint, x * (x0 + 0.12), y0 + 0.32, z).scale.set(1.2, 0.8, 0.55);
+      put(g, new THREE.CircleGeometry(0.1, 18), steel, x * (x0 + 0.12), y0 + 0.32, z - 0.08).rotation.y = Math.PI; });
+    [-0.22, 0.22].forEach(x => put(g, new THREE.SphereGeometry(0.08, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff2a2a }), x, type === 'kart' ? 0.82 : 0.98, type === 'kart' ? -2.02 : -1.74));
+  }
+  const head = u.head;
+  if (head) {
+    put(head, new THREE.TorusGeometry(0.09, 0.014, 8, 20, Math.PI), M(0x3a2418), 0, -0.19, 0.55).rotation.z = Math.PI; // miệng cười
+    for (let k = 0; k < 7; k++) { const a = 0.35 + k * 0.17; put(head, new THREE.BoxGeometry(0.075, 0.016, 0.016), thread, 0, Math.cos(a) * 0.505, Math.sin(a) * 0.505); } // đường chỉ may
+  }
+  if (o.characterType !== 'gold') { // khăn quàng màu xe
+    const cloth = M(color);
+    const ring = put(d, new THREE.TorusGeometry(0.33, 0.085, 12, 32), cloth, 0, 0.64, 0.02); ring.rotation.x = Math.PI / 2;
+    const tail = put(d, new THREE.SphereGeometry(0.12, 14, 10), cloth, 0.16, 0.62, -0.34); tail.scale.set(0.8, 0.45, 2.2);
+    u.scarf = [ring, tail];
+  }
+  return car;
 };
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
@@ -6529,7 +6641,6 @@ body.chase #street-hud{font-size:18px}#street-hud button.quit{display:block;marg
 body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</style>
 <style>#speed-lines{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s;background:repeating-conic-gradient(from 0deg at 50% 52%,#fff0 0 5deg,#ffffff66 5.4deg,#fff0 6deg);-webkit-mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);animation:zoom .18s steps(3) infinite}
 @keyframes zoom{to{transform:rotate(6deg)}}</style>
-<style>#btn-eye{display:none!important}</style>
 <style>canvas:not(#cover-cv){filter:brightness(.8) saturate(.92)} /* độ sáng game: tăng .8 để sáng hơn */</style>
 <script>
 // ===== NHẠC NỀN: phát file sanh.mp3 (sảnh) và dua.mp3 (trong trận) đặt cạnh index.html =====
