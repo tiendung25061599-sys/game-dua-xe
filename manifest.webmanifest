@@ -2,16 +2,21 @@
   "name": "Teddy Kart Word",
   "short_name": "Teddy Kart",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#d7e8f5",
-  "theme_color": "#d7e8f5",
+  "background_color": "#0ea5e9",
+  "theme_color": "#0ea5e9",
   "icons": [
     {
-      "src": "app-icon.png",
+      "src": "./app-icon.png",
       "sizes": "1254x1254",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
