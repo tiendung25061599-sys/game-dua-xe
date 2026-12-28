@@ -537,13 +537,19 @@
                 </div>
             </div>
 
-            <div id="joystick-zone" class="interactive">
+            <div id="joystick-zone" class="interactive" aria-hidden="true">
                 <div id="joystick-knob"></div>
             </div>
 
+            <div id="steer-controls" class="interactive" aria-label="Điều khiển hướng">
+                <button id="btn-steer-left" class="drive-button steer-button" type="button" aria-label="Rẽ trái">◀</button>
+                <button id="btn-steer-right" class="drive-button steer-button" type="button" aria-label="Rẽ phải">▶</button>
+            </div>
+
             <div id="touch-actions" class="interactive">
-                <button id="btn-drift" type="button">DRIFT</button>
-                <button id="btn-item-use" type="button" aria-label="Item"></button>
+                <button id="btn-item-use" type="button" aria-label="Item"><span class="drive-icon">✦</span><small>ITEM</small></button>
+                <button id="btn-gas" class="drive-button gas-button" type="button" aria-label="Giữ để tăng ga"><span>▲</span><small>GA</small></button>
+                <button id="btn-drift" class="drive-button drift-button" type="button"><span>〰</span><small>DRIFT</small></button>
             </div>
         </div>
 
@@ -3556,8 +3562,10 @@
                             const puffY = racer.pos.y + rowYOff;
                             const puffZ = racer.pos.z + backZ * 2.55 + rightZ * (sideSign * 0.92);
 
-                            if (racer.boostTimer > 0 && Math.random() < 0.65) {
-                                const fSpark = new THREE.Mesh(sharedParticleGeo, getSharedSparkMat(flameColorHex, 0.95));
+                            const itemBoosting = racer.boostTimer > 0;
+                            const pedalFlame = racer.isLocal && throttle > 0.1;
+                            if ((itemBoosting && Math.random() < 0.65) || (!itemBoosting && pedalFlame && Math.random() < 0.42)) {
+                                const fSpark = new THREE.Mesh(sharedParticleGeo, getSharedSparkMat(flameColorHex, itemBoosting ? 0.95 : 0.62));
                                 fSpark.scale.setScalar(0.85);
                                 fSpark.position.set(puffX, puffY, puffZ);
                                 scene.add(fSpark);
@@ -3571,7 +3579,7 @@
                                         backZ * 9 + (Math.random() - 0.5) * 2.5
                                     ),
                                     age: 0,
-                                    maxAge: 0.24
+                                    maxAge: itemBoosting ? 0.24 : 0.16
                                 });
                             } else {
                                 const smokePuff = new THREE.Mesh(sharedSmokeGeo, getSharedSparkMat(smokeColorHex, 0.55));
@@ -4349,6 +4357,18 @@
             driftBtn.addEventListener('pointerdown', e => { e.preventDefault(); driftBtn.setPointerCapture(e.pointerId); setDrift(true); });
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => driftBtn.addEventListener(n, () => setDrift(false)));
             window.addEventListener('keydown', e => { if (e.code.startsWith('Shift')) setDrift(true); });
+
+            // Nút rẽ trái/phải và ga dạng giữ nút cho màn hình cảm ứng
+            const bindHoldButton = (id, onPress, onRelease) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const release = () => { onRelease(); el.classList.remove('is-pressed'); };
+                el.addEventListener('pointerdown', e => { e.preventDefault(); soundFX.init(); el.setPointerCapture(e.pointerId); el.classList.add('is-pressed'); onPress(); });
+                ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev => el.addEventListener(ev, release));
+            };
+            bindHoldButton('btn-steer-left', () => { inputState.left = true; }, () => { inputState.left = false; });
+            bindHoldButton('btn-steer-right', () => { inputState.right = true; }, () => { inputState.right = false; });
+            bindHoldButton('btn-gas', () => { inputState.up = true; }, () => { inputState.up = false; });
             window.addEventListener('keyup', e => { if (e.code.startsWith('Shift')) setDrift(false); });
             window.addEventListener('blur', () => { inputState.up = inputState.down = inputState.left = inputState.right = false; setDrift(false); });
 
@@ -7000,4 +7020,23 @@ body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</s
 .profile-avatar-option.selected{outline:3px solid #fbbf24;background:rgba(251,191,36,.22)!important}
 .profile-cooldown{display:block;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);line-height:1.5}
 #profile-nickname{width:100%;padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+</style>
+
+<style id="teddy-kart-touch-controls-v2">
+/* Cụm điều khiển cảm ứng kiểu arcade kart */
+#joystick-zone{display:none!important}
+#steer-controls{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px));z-index:27;display:flex;gap:12px;pointer-events:auto;touch-action:none}
+#touch-actions{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));z-index:27;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;pointer-events:auto;touch-action:none}
+.drive-button,#btn-item-use{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;font-weight:1000;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto;border:3px solid rgba(255,255,255,.92)!important;text-shadow:0 2px 2px #243047;box-shadow:inset 0 3px 5px #ffffff70,inset 0 -6px 8px #17255455,0 5px 0 #172554aa,0 9px 16px #0006!important;transition:transform .08s,filter .08s}
+.drive-button small,#btn-item-use small{font-size:10px;letter-spacing:.08em;font-weight:1000;margin-top:3px}
+.drive-button.is-pressed,#btn-item-use.pressed{transform:translateY(4px) scale(.95)!important;filter:brightness(1.15)}
+.steer-button{width:clamp(58px,8vw,76px);height:clamp(58px,8vw,76px);border-radius:22px!important;font-size:28px;background:linear-gradient(145deg,#69c8ff,#2476dc)!important}
+.gas-button{width:clamp(68px,9vw,82px);height:clamp(68px,9vw,82px);border-radius:24px!important;font-size:28px;background:linear-gradient(145deg,#ffe477,#f28a20)!important;color:#542b08!important;text-shadow:0 1px #fff8}
+.drift-button{position:static!important;right:auto!important;bottom:auto!important;width:clamp(60px,8vw,72px)!important;height:clamp(60px,8vw,72px)!important;border-radius:22px!important;font-size:22px;background:linear-gradient(145deg,#b9a0ff,#6845d6)!important}
+.drift-button.on{background:linear-gradient(145deg,#ffb36d,#ed542c)!important}
+#btn-item-use{position:static!important;width:clamp(58px,7.5vw,70px)!important;height:clamp(58px,7.5vw,70px)!important;min-width:0!important;border-radius:20px!important;font-size:22px!important;background:linear-gradient(145deg,#8be8ff,#2879d9)!important;border-color:#fff!important;box-shadow:inset 0 3px 5px #ffffff80,0 5px 0 #164b91,0 8px 14px #0005!important}
+#btn-item-use.has-item{background:linear-gradient(145deg,#ffe66b,#f08a20)!important;box-shadow:inset 0 3px 5px #ffffff80,0 5px 0 #a64b0a,0 8px 14px #0005!important}
+#btn-item-use .drive-icon{font-size:25px;line-height:1}
+@media(hover:hover) and (pointer:fine){#steer-controls,#touch-actions{display:none!important}}
+@media(max-width:700px){#steer-controls{gap:9px;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px))}#touch-actions{gap:8px;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px))}}
 </style>
