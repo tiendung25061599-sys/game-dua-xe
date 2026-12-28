@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Teddy Kart Word</title>
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Teddy Kart" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -560,26 +565,7 @@
         </div>
     </div>
 
-    <script>
-    // SAND-SCULPT: chất điêu khắc cát (ít hạt), áp cho mọi vật liệu 3D
-    THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (sh) {
-        sh.vertexShader = 'varying vec3 vSand;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-            '#include <begin_vertex>\n vSand = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));');
-        sh.fragmentShader = `varying vec3 vSand;
-float sandHash(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
-float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(sandHash(i), sandHash(i + vec3(1,0,0)), f.x), mix(sandHash(i + vec3(0,1,0)), sandHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(sandHash(i + vec3(0,0,1)), sandHash(i + vec3(1,0,1)), f.x), mix(sandHash(i + vec3(0,1,1)), sandHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-` + sh.fragmentShader
-            .replace('#include <color_fragment>', `#include <color_fragment>
-  float sandFade = clamp(1.0 - length(vViewPosition) / 55.0, 0.0, 1.0);
-  diffuseColor.rgb *= 1.0 + (sandNoise(vSand * 22.0) - 0.5) * 0.16 * sandFade + (sandNoise(vSand * 4.0) - 0.5) * 0.05;`)
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.95);')
-            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 0.15;')
-            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  normal = normalize(normal + (vec3(sandNoise(vSand * 13.0), sandNoise(vSand * 13.0 + 7.0), sandNoise(vSand * 13.0 + 19.0)) - 0.5) * 0.22 * clamp(1.0 - length(vViewPosition) / 45.0, 0.0, 1.0));`);
-    };
-    </script>
+    
     <script>
         const ROAD_WIDTH = 24;
         const TOTAL_LAPS = 3;
@@ -1369,7 +1355,7 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
 
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-            renderer.toneMappingExposure = 0.72;
+            renderer.toneMappingExposure = 1.0;
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = false;
@@ -3607,40 +3593,57 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
                         activeMaxSpeed = racer.boostTimer > 0 ? Math.min(activeMaxSpeed, 82) : Math.abs(steer) > 0.6 ? 54 : 66;
                         if (racer.speed > activeMaxSpeed) racer.speed = Math.max(activeMaxSpeed, racer.speed - 40 * dt);
                     }
-                    const accel = racer.boostTimer > 0 ? 92 : (throttle >= 0 ? 44 : 48);
-                    const drag = 7.5;
-
+                    racer.gas = (racer.gas || 0) + (throttle - (racer.gas || 0)) * Math.min(1, dt * 9); // chân ga không bật tắt đột ngột
+                    const load = Math.min(1, Math.abs(racer.speed) / Math.max(1, activeMaxSpeed));
+                    const accel = racer.boostTimer > 0 ? 92 : 56 * (1 - 0.6 * load); // càng nhanh tăng tốc càng chậm
                     if (throttle > 0) {
-                        racer.speed = Math.min(activeMaxSpeed, racer.speed + accel * throttle * dt);
+                        if (racer.speed < activeMaxSpeed) racer.speed = Math.min(activeMaxSpeed, racer.speed + accel * Math.max(0, racer.gas) * dt);
+                        else racer.speed = Math.max(activeMaxSpeed, racer.speed - 24 * dt); // hết boost thì giảm dần
                     } else if (throttle < 0) {
-                        racer.speed = Math.max(-18, racer.speed + accel * throttle * dt);
+                        racer.speed = Math.max(-18, racer.speed + (racer.speed > 0 ? 70 : 28) * throttle * dt);
                     } else {
+                        const drag = 7.5 + 6 * load;
                         if (racer.speed > 0) racer.speed = Math.max(0, racer.speed - drag * dt);
-                        else if (racer.speed < 0) racer.speed = Math.min(0, racer.speed + drag * dt);
+                        else racer.speed = Math.min(0, racer.speed + drag * dt);
                     }
 
                     const speedFactor = Math.min(1, Math.abs(racer.speed) / 14);
                     const reverseSign = racer.speed >= -0.5 ? 1 : -1;
                     racer.wallPushVx = racer.wallPushVx || 0;
                     racer.wallPushVz = racer.wallPushVz || 0;
+                    const spinning = racer.spinOutTimer > 0;
+                    racer.steerS = (racer.steerS || 0) + (steer - (racer.steerS || 0)) * Math.min(1, dt * (Math.abs(steer) > Math.abs(racer.steerS || 0) ? 11 : 16));
+                    if (spinning) racer.steerS = 0;
                     if (racer.isLocal) {
-                            const drifting = inputState.drift && Math.abs(steer) > 0.3 && racer.speed > 40 && !(racer.spinOutTimer > 0);
-                            if (drifting) {
-                                racer.drift = (racer.drift || 0) + dt;
-                                racer.driftDir = Math.sign(steer);
-                                if (racer.speed > 50) racer.speed += (50 - racer.speed) * Math.min(1, dt * 6); // drift thì chậm lại
-                                emitDrift(racer);
-                            } else {
-                                if (racer.drift > 0.8) { racer.boostTimer = Math.max(racer.boostTimer, racer.drift > 1.6 ? 1.1 : 0.6); racer.boostSpeed = 92; }
-                                racer.drift = 0;
-                            }
+                        const want = inputState.drift && !spinning && racer.grounded !== false;
+                        const drifting = want && (racer.drift > 0 ? racer.speed > 28 : racer.speed > 36 && Math.abs(steer) > 0.3);
+                        if (drifting) {
+                            if (!(racer.drift > 0)) racer.driftDir = Math.sign(steer);
+                            racer.drift = (racer.drift || 0) + dt;
+                            if (racer.speed > 56) racer.speed += (56 - racer.speed) * Math.min(1, dt * 4);
+                            emitDrift(racer);
+                        } else {
+                            if (racer.drift > 0.8) { racer.boostTimer = Math.max(racer.boostTimer, racer.drift > 1.6 ? 1.1 : 0.6); racer.boostSpeed = 92; }
+                            racer.drift = 0;
                         }
-                        racer.yaw += steer * (racer.drift > 0 ? 3.0 : 2.25) * dt * (0.35 + 0.65 * speedFactor) * reverseSign;
+                    }
+                    // drift: bẻ vào trong thì cua gắt, trả lái ra ngoài thì mở rộng cua
+                    const turn = racer.drift > 0 ? racer.driftDir * (1.85 + 1.05 * racer.steerS * racer.driftDir)
+                        : racer.steerS * (2.65 - 0.6 * Math.min(1, Math.abs(racer.speed) / 72));
+                    racer.yaw += turn * dt * (0.3 + 0.7 * speedFactor) * reverseSign;
+                    // hướng trượt đuổi theo hướng mũi xe: chạy nhanh hoặc drift thì bám đường kém hơn
+                    if (racer.moveYaw === undefined || spinning) racer.moveYaw = racer.yaw;
+                    let slip = Math.atan2(Math.sin(racer.yaw - racer.moveYaw), Math.cos(racer.yaw - racer.moveYaw));
+                    if (Math.abs(slip) > 1.4) { racer.moveYaw = racer.yaw; slip = 0; }
+                    const grip = !racer.isLocal ? 16 : racer.drift > 0 ? 3.6 : racer.grounded === false ? 4 : 14 - 7 * Math.min(1, Math.abs(racer.speed) / 90);
+                    racer.moveYaw += slip * Math.min(1, dt * grip);
+                    racer.slip = slip;
+                    if (Math.abs(slip) > 0.16 && racer.speed > 30) racer.speed -= Math.abs(slip) * 5 * dt; // mất bám thì hụt tốc
 
                     const prevX = racer.pos.x;
                     const prevZ = racer.pos.z;
-                    racer.pos.x += (Math.sin(racer.yaw) * racer.speed + racer.wallPushVx) * dt;
-                    racer.pos.z += (Math.cos(racer.yaw) * racer.speed + racer.wallPushVz) * dt;
+                    racer.pos.x += (Math.sin(racer.moveYaw) * racer.speed + racer.wallPushVx) * dt;
+                    racer.pos.z += (Math.cos(racer.moveYaw) * racer.speed + racer.wallPushVz) * dt;
                     const pushDecay = Math.exp(-10.0 * dt);
                     racer.wallPushVx *= pushDecay;
                     racer.wallPushVz *= pushDecay;
@@ -3668,6 +3671,7 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
                                 if (Math.cos(along - racer.yaw) < 0) along += Math.PI;
                                 const diff = Math.atan2(Math.sin(along - racer.yaw), Math.cos(along - racer.yaw));
                                 racer.yaw += diff * Math.min(1, dt * 6);
+                                racer.moveYaw = racer.yaw;
                                 if (into > 0.35 && !racer.touchingWall) {
                                     racer.wallPushVx = -right.x * wallSign * 7;
                                     racer.wallPushVz = -right.z * wallSign * 7;
@@ -3784,7 +3788,9 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
                     }
 
                     const deltaT = curT - racer.lastT;
-                    if (deltaT < -0.5) {
+                    if (deltaT < -0.5 && racer.lapDebt > 0) {
+                        racer.lapDebt -= 1;
+                    } else if (deltaT < -0.5) {
                         if (racer.lap < TOTAL_LAPS) {
                             racer.lap += 1;
                             if (racer.isLocal) {
@@ -3801,15 +3807,15 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
                                 finishRaceSession();
                             }
                         }
-                    } else if (deltaT > 0.5 && racer.lap > 1) {
-                        racer.lap -= 1;
+                    } else if (deltaT > 0.5) {
+                        racer.lapDebt = (racer.lapDebt || 0) + 1;
                     }
                     racer.lastT = curT;
                     racer.progress = (racer.lap - 1) + curT;
 
                     if (racer.mesh) {
                         racer.mesh.position.copy(racer.pos);
-                        racer.mesh.rotation.y = racer.yaw + (racer.drift > 0 ? racer.driftDir * 0.38 : 0) + (racer.spinOutTimer > 0 ? Math.PI * 2 * (1 - racer.spinOutTimer / SPIN_TIME) : 0);
+                        racer.mesh.rotation.y = racer.yaw + (racer.drift > 0 ? racer.driftDir * 0.16 : 0) + (racer.spinOutTimer > 0 ? Math.PI * 2 * (1 - racer.spinOutTimer / SPIN_TIME) : 0);
                         const targetPitch = racer.grounded
                             ? -Math.atan(Math.max(-0.55, Math.min(0.68, slopeY))) * 0.92
                             : Math.max(-0.52, Math.min(0.58, -racer.vy * 0.032));
@@ -4364,8 +4370,9 @@ float sandNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.
                         dy = (dy / dist) * maxRadius;
                     }
                     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-                    inputState.joyX = dx / maxRadius;
-                    inputState.joyY = dy / maxRadius;
+                    const curve = (v, k, p) => Math.sign(v) * Math.pow(Math.min(1, Math.max(0, Math.abs(v) - 0.1) * k), p);
+                    inputState.joyX = curve(dx / maxRadius, 1.3, 1.25) * 1.0;
+                    inputState.joyY = curve(dy / maxRadius, 1.7, 1);
                 };
 
                 const resetKnob = () => {
@@ -5304,7 +5311,7 @@ finishRaceSession = () => {
 let hill = null;
 const HL = 2200, HY = 700, SL = 0.28; // chiều dài, độ cao, độ dốc
 const hy = z => HY - z * SL;
-function endHill() { if (hill) { scene.remove(hill.root); scene.fog = hill.fog; hill = null; } }
+function endHill() { if (hill) { scene.remove(hill.root); freeTree(hill.root); scene.fog = hill.fog; hill = null; } }
 function buildHill(seed) {
   const root = new THREE.Group(), obs = [];
   const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -5325,6 +5332,7 @@ function buildHill(seed) {
   for (let k = 0; k < 22; k++) add(new THREE.BoxGeometry(2, 2, 0.3), k % 2 ? black : snow, -21 + k * 2, HL, 11);
   root.add(add(new THREE.ConeGeometry(130, 180, 7), snow, -190, HL + 260, 30), add(new THREE.ConeGeometry(150, 220, 7), M(0xdce8f5), 170, HL + 330, 30));
   scene.add(root);
+  fuse(root, root.children.filter(m => plain(m)), 220);
   return { root, obs };
 }
 const hillStart = startRaceSession;
@@ -6298,6 +6306,172 @@ rebuildWorldForMap = id => {
       [0.18, 0.4, 0.62, 0.8].forEach((t, i) => { const p = getTrackSampleAtT(t); hues.slice(0, 3).forEach((c, k) => { const o = put_(new THREE.TorusGeometry(half + 3 + k * 1.2, 0.45, 8, 40, Math.PI), M(hues[(i + k) % 5], true), p.pt.x, p.pt.y, p.pt.z); o.rotation.y = Math.atan2(p.tan.x, p.tan.z); }); }); }
   }
 };
+// ===== VA CHẠM GIỮA CÁC XE =====
+const soloUpdate = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  soloUpdate(dt, now);
+  if (gameState !== 'RACING' || street || chase || blast || hill) return;
+  const mine = r => r.isLocal || (r.isBot && currentMode === 'BOT');
+  for (let i = 0; i < racers.length; i++) for (let j = i + 1; j < racers.length; j++) {
+    const a = racers[i], b = racers[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+    if (d >= 2.7 || d < 0.001 || Math.abs(a.pos.y - b.pos.y) > 1.5 || (!mine(a) && !mine(b))) continue;
+    const nx = dx / d, nz = dz / d, over = 2.7 - d, shareA = !mine(a) ? 0 : mine(b) ? 0.5 : 1;
+    a.pos.x -= nx * over * shareA; a.pos.z -= nz * over * shareA;
+    b.pos.x += nx * over * (1 - shareA); b.pos.z += nz * over * (1 - shareA);
+    if (now - (a.bumpAt || 0) < 0.35) continue; // chỉ tính lực một lần cho mỗi cú chạm
+    a.bumpAt = now;
+    const diff = a.speed - b.speed;
+    if (mine(a)) a.speed -= diff * 0.3;
+    if (mine(b)) b.speed += diff * 0.3;
+    [[a, -1], [b, 1]].forEach(([r, k]) => { if (mine(r)) { r.wallPushVx = nx * k * 6; r.wallPushVz = nz * k * 6; } });
+    if (a.isLocal || b.isLocal) spawnHitSparkEffect(a.pos.clone().lerp(b.pos, 0.5).add(new THREE.Vector3(0, 0.8, 0)), 0xffe9a6);
+  }
+};
+// ===== NHÓM 1: BỘ NHỚ, GỘP MESH, TỰ CHỈNH ĐỒ HỌA =====
+function freeTree(root) { // trả bộ nhớ GPU; vật dùng chung sẽ tự nạp lại khi cần
+  root.traverse(o => { if (o.geometry) o.geometry.dispose();
+    [].concat(o.material || []).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
+}
+function lookKey(m) {
+  return [m.type, m.color && m.color.getHex(), m.roughness, m.metalness, m.emissive && m.emissive.getHex(), m.map && m.map.uuid, m.bumpMap && m.bumpMap.uuid,
+    m.transparent, m.opacity, m.side, m.depthWrite, m.polygonOffsetFactor, m.userData.grain].join('|');
+}
+function fuse(parent, meshes, cell) { // gộp các mesh đứng yên cùng chất liệu thành một
+  const groups = new Map();
+  parent.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().copy(parent.matrixWorld).invert(), rel = new THREE.Matrix4(), at = new THREE.Vector3();
+  meshes.forEach(m => {
+    rel.multiplyMatrices(back, m.matrixWorld); at.setFromMatrixPosition(rel);
+    const k = lookKey(m.material) + (cell ? '@' + Math.floor(at.x / cell) + ',' + Math.floor(at.z / cell) : ''); // chia ô để ẩn được vật ngoài tầm nhìn
+    (groups.get(k) || groups.set(k, []).get(k)).push([m, rel.clone()]);
+  });
+  groups.forEach(list => {
+    if (list.length < 2) return;
+    const pos = [], nor = [], uv = [];
+    list.forEach(([m, mat]) => {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(mat);
+      const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, flip = mat.determinant() < 0;
+      for (let v = 0; v < p.count; v++) { const q = flip && v % 3 ? v + (v % 3 === 1 ? 1 : -1) : v;
+        pos.push(p.getX(q), p.getY(q), p.getZ(q)); nor.push(n ? n.getX(q) : 0, n ? n.getY(q) : 1, n ? n.getZ(q) : 0); uv.push(t ? t.getX(q) : 0, t ? t.getY(q) : 0); }
+      g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]].forEach(([name, data, size]) => geo.setAttribute(name, new THREE.Float32BufferAttribute(data, size)));
+    const first = list[0][0], one = new THREE.Mesh(geo, first.material); one.renderOrder = first.renderOrder;
+    list.forEach(([m]) => { m.parent.remove(m); m.geometry.dispose(); });
+    parent.add(one);
+  });
+}
+const plain = (m, skip) => m.isMesh && !m.isInstancedMesh && m.visible && !m.children.length && !Array.isArray(m.material) && m.geometry.attributes.position && !(skip && skip.has(m));
+const heavyWorld = rebuildWorldForMap;
+rebuildWorldForMap = id => {
+  if (worldGroup) freeTree(worldGroup);
+  heavyWorld(id);
+  if (!scene || !worldGroup) return;
+  const keep = new Set(luckyBlocks.map(b => b.mesh)), list = [], hidden = [];
+  const walk = o => { if (keep.has(o)) return; if (!o.visible) return hidden.push(o); if (plain(o)) list.push(o); o.children.forEach(walk); };
+  worldGroup.children.forEach(walk);
+  hidden.forEach(o => { o.parent.remove(o); freeTree(o); });
+  fuse(worldGroup, list, 160);
+};
+const heavyCar = createCarMesh;
+createCarMesh = (color, o) => {
+  const car = heavyCar(color, o), u = car.userData;
+  const moving = new Set([u.wheelRim, ...(u.pedals || []), ...(u.scarf || [])]);
+  [u.chassisGroup, u.head, ...u.spinWheels].forEach(g => { if (g) fuse(g, g.children.filter(m => plain(m, moving))); });
+  return car;
+};
+const dropRacers = clearRacers;
+clearRacers = () => { const old = racers.map(r => r.mesh); dropRacers(); old.forEach(m => m && freeTree(m)); };
+// tự hạ / nâng độ nét theo tốc độ khung hình
+const LEVELS = [0.75, 1, 1.25, 1.5, 2];
+let level = 3, frames = 0, since = 0, good = 0;
+const heavyCamera = updateHudAndCamera;
+updateHudAndCamera = (dt, now) => {
+  heavyCamera(dt, now);
+  if (!renderer || gameState !== 'RACING' || document.hidden) { frames = 0; since = 0; return; }
+  const t = performance.now(); if (!since) since = t; frames++;
+  if (t - since < 2500) return;
+  const fps = frames * 1000 / (t - since); frames = 0; since = t;
+  const top = Math.min(window.devicePixelRatio || 1, 2);
+  good = fps > 55 ? good + 1 : 0;
+  const next = fps < 42 ? level - 1 : good >= 4 ? level + 1 : level;
+  if (next !== level && next >= 0 && next < LEVELS.length) { level = next; good = 0; renderer.setPixelRatio(Math.min(LEVELS[level], top)); }
+};
+// ===== PHONG CÁCH HOẠT HÌNH DỄ THƯƠNG (theo icon của game) =====
+Object.assign(MAPS_CONFIG.river_jump, { skyColor: 0x8fd3ff, fogColor: 0xbfe6ff, grassColor: 0x6cbd4a });
+Object.assign(MAPS_CONFIG.sky_ramps, { skyColor: 0xffd9a8, fogColor: 0xffe6c4, grassColor: 0xf0a860 });
+// Vân lông vải mịn cho thú bông: texture bump dùng chung để nhẹ GPU.
+const teddyFurBump = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  let seed = 73129;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 1850; i++) {
+    const x = rnd() * 256, y = rnd() * 256, len = 2 + rnd() * 8;
+    const v = Math.round(92 + rnd() * 72);
+    g.strokeStyle = `rgba(${v},${v},${v},${0.22 + rnd() * 0.42})`;
+    g.lineWidth = 0.45 + rnd() * 0.85;
+    g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + (rnd() - 0.5) * 3, y - len * 0.5, x + (rnd() - 0.5) * 4, y - len);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+  t.anisotropy = 2; t.needsUpdate = true;
+  return t;
+})();
+const sandlessMesh = createCarMesh;
+createCarMesh = (color, o = {}) => {
+  const car = sandlessMesh(color, o), u = car.userData;
+  car.traverse(m => { const t = m.material; if (!m.isMesh || !t || !t.isMeshStandardMaterial || t.userData.cute) return;
+    t.userData.cute = true; t.bumpMap = null; t.envMap = null; t.roughness = 0.68; t.metalness = 0;
+    t.color.offsetHSL(0, 0.22, -0.02); t.emissive.copy(t.color).multiplyScalar(0.06); t.needsUpdate = true; }); // màu kẹo, bóng đổ mềm
+  const flat = c => new THREE.MeshBasicMaterial({ color: c });
+  const put = (p, geo, m, x, y, z) => { const n = new THREE.Mesh(geo, m); n.position.set(x, y, z); p.add(n); return n; };
+  (u.eyes || []).forEach(e => { e.scale.set(1.55, 1.55, 1.3); // mắt to long lanh
+    put(e, new THREE.SphereGeometry(0.012, 8, 6), flat(0xffffff), -0.022, -0.022, 0.06); });
+  if (u.head && !['frog', 'duck', 'pig', 'cow', 'dino'].includes(o.characterType)) { // miệng cười há, có lưỡi
+    put(u.head, new THREE.CircleGeometry(0.085, 20, Math.PI, Math.PI), flat(0x7a2b32), 0, -0.19, 0.585);
+    put(u.head, new THREE.CircleGeometry(0.045, 16), flat(0xff7d8a), 0, -0.238, 0.59); }
+  if (u.head) [-0.34, 0.34].forEach(x => put(u.head, new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff8fab, transparent: true, opacity: 0.75 }), x, -0.11, 0.405).scale.set(1.25, 0.75, 0.35));
+  // Chỉ phủ vân lông lên phần vải lớn của tài xế; không đụng sơn xe, mắt, mũi hay má.
+  if (u.driverGroup) u.driverGroup.traverse(part => {
+    if (!part.isMesh || !part.material || !part.material.isMeshStandardMaterial || part.material.isMeshBasicMaterial) return;
+    const geo = part.geometry;
+    if (geo && !geo.boundingBox) geo.computeBoundingBox();
+    const b = geo && geo.boundingBox;
+    if (!b) return;
+    const size = b.getSize(new THREE.Vector3());
+    const largest = Math.max(size.x * part.scale.x, size.y * part.scale.y, size.z * part.scale.z);
+    if (largest < 0.19) return; // giữ mắt, mũi và chi tiết mặt sắc nét
+    const plush = part.material.clone();
+    plush.bumpMap = teddyFurBump;
+    plush.bumpScale = 0.032;
+    plush.roughness = 0.98;
+    plush.metalness = 0;
+    plush.needsUpdate = true;
+    part.material = plush;
+  });
+  if ((o.vehicleType || 'kart') === 'kart') { // huy hiệu mặt thú ở mũi xe
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    [[36, 38, 19], [92, 38, 19], [64, 70, 42]].forEach(([x, y, r]) => dot(x, y, r, '#ffffff'));
+    dot(48, 64, 6, '#3a2418'); dot(80, 64, 6, '#3a2418'); dot(64, 80, 7, '#3a2418'); dot(40, 80, 7, '#ff9bb0'); dot(88, 80, 7, '#ff9bb0');
+    const badge = put(u.chassisGroup, new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }), 0, 0.99, 1.52);
+    badge.rotation.x = -1.05; }
+  return car;
+};
+const dimWorld = rebuildWorldForMap;
+rebuildWorldForMap = id => {
+  dimWorld(id);
+  if (!scene) return;
+  scene.traverse(l => { if (l.isHemisphereLight) { l.color.set(0xffffff); l.groundColor.set(0xc9b7a0); l.intensity = 0.72; }
+    else if (l.isDirectionalLight) { l.color.set(0xfff1d6); l.intensity = 0.45; }
+    const t = l.material; if (l.isMesh && t && t.color && !t.userData.vivid) { t.userData.vivid = true; t.color.offsetHSL(0, 0.04, -0.02); t.needsUpdate = true; } });
+  if (renderer && renderer.toneMapping !== THREE.NoToneMapping) { renderer.toneMapping = THREE.NoToneMapping; scene.traverse(o => [].concat(o.material || []).forEach(m => m.needsUpdate = true)); }
+};
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
 const hub = document.createElement('div'); hub.className = 'hub';
@@ -6763,7 +6937,7 @@ body.chase #street-hud{font-size:18px}#street-hud button.quit{display:block;marg
 body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</style>
 <style>#speed-lines{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s;background:repeating-conic-gradient(from 0deg at 50% 52%,#fff0 0 5deg,#ffffff66 5.4deg,#fff0 6deg);-webkit-mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);mask-image:radial-gradient(circle at 50% 52%,#0000 36%,#000 80%);animation:zoom .18s steps(3) infinite}
 @keyframes zoom{to{transform:rotate(6deg)}}</style>
-<style>canvas:not(#cover-cv){filter:brightness(.8) saturate(.92)} /* độ sáng game: tăng .8 để sáng hơn */</style>
+
 <script>
 // ===== NHẠC NỀN: phát file sanh.mp3 (sảnh) và dua.mp3 (trong trận) đặt cạnh index.html =====
 (() => {
