@@ -6399,40 +6399,14 @@ updateHudAndCamera = (dt, now) => {
   if (next !== level && next >= 0 && next < LEVELS.length) { level = next; good = 0; renderer.setPixelRatio(Math.min(LEVELS[level], top)); }
 };
 // ===== PHONG CÁCH HOẠT HÌNH DỄ THƯƠNG (theo icon của game) =====
-// Bảng màu đua xe hoạt hình: tươi vui nhưng dịu mắt, tránh neon/chói.
-Object.assign(MAPS_CONFIG.river_jump, {
-  skyColor: 0x91bcd0, fogColor: 0xc0d5d6, grassColor: 0x71965b, roadColor: 0x766f68
-});
-Object.assign(MAPS_CONFIG.sky_ramps, {
-  skyColor: 0xd6ad87, fogColor: 0xe1c4a4, grassColor: 0xb9855d, roadColor: 0x625b5a
-});
-// Vân lông vải mịn cho thú bông: texture bump dùng chung để nhẹ GPU.
-const teddyFurBump = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
-  let seed = 73129;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 1850; i++) {
-    const x = rnd() * 256, y = rnd() * 256, len = 2 + rnd() * 8;
-    const v = Math.round(92 + rnd() * 72);
-    g.strokeStyle = `rgba(${v},${v},${v},${0.22 + rnd() * 0.42})`;
-    g.lineWidth = 0.45 + rnd() * 0.85;
-    g.beginPath(); g.moveTo(x, y);
-    g.quadraticCurveTo(x + (rnd() - 0.5) * 3, y - len * 0.5, x + (rnd() - 0.5) * 4, y - len);
-    g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
-  t.anisotropy = 2; t.needsUpdate = true;
-  return t;
-})();
+Object.assign(MAPS_CONFIG.river_jump, { skyColor: 0x8fd3ff, fogColor: 0xbfe6ff, grassColor: 0x6cbd4a });
+Object.assign(MAPS_CONFIG.sky_ramps, { skyColor: 0xffd9a8, fogColor: 0xffe6c4, grassColor: 0xf0a860 });
 const sandlessMesh = createCarMesh;
 createCarMesh = (color, o = {}) => {
   const car = sandlessMesh(color, o), u = car.userData;
   car.traverse(m => { const t = m.material; if (!m.isMesh || !t || !t.isMeshStandardMaterial || t.userData.cute) return;
     t.userData.cute = true; t.bumpMap = null; t.envMap = null; t.roughness = 0.68; t.metalness = 0;
-    t.color.offsetHSL(0, 0.09, -0.025); t.emissive.copy(t.color).multiplyScalar(0.025); t.needsUpdate = true; }); // màu kẹo, bóng đổ mềm
+    t.color.offsetHSL(0, 0.22, -0.02); t.emissive.copy(t.color).multiplyScalar(0.06); t.needsUpdate = true; }); // màu kẹo, bóng đổ mềm
   const flat = c => new THREE.MeshBasicMaterial({ color: c });
   const put = (p, geo, m, x, y, z) => { const n = new THREE.Mesh(geo, m); n.position.set(x, y, z); p.add(n); return n; };
   (u.eyes || []).forEach(e => { e.scale.set(1.55, 1.55, 1.3); // mắt to long lanh
@@ -6441,24 +6415,6 @@ createCarMesh = (color, o = {}) => {
     put(u.head, new THREE.CircleGeometry(0.085, 20, Math.PI, Math.PI), flat(0x7a2b32), 0, -0.19, 0.585);
     put(u.head, new THREE.CircleGeometry(0.045, 16), flat(0xff7d8a), 0, -0.238, 0.59); }
   if (u.head) [-0.34, 0.34].forEach(x => put(u.head, new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff8fab, transparent: true, opacity: 0.75 }), x, -0.11, 0.405).scale.set(1.25, 0.75, 0.35));
-  // Chỉ phủ vân lông lên phần vải lớn của tài xế; không đụng sơn xe, mắt, mũi hay má.
-  if (u.driverGroup) u.driverGroup.traverse(part => {
-    if (!part.isMesh || !part.material || !part.material.isMeshStandardMaterial || part.material.isMeshBasicMaterial) return;
-    const geo = part.geometry;
-    if (geo && !geo.boundingBox) geo.computeBoundingBox();
-    const b = geo && geo.boundingBox;
-    if (!b) return;
-    const size = b.getSize(new THREE.Vector3());
-    const largest = Math.max(size.x * part.scale.x, size.y * part.scale.y, size.z * part.scale.z);
-    if (largest < 0.19) return; // giữ mắt, mũi và chi tiết mặt sắc nét
-    const plush = part.material.clone();
-    plush.bumpMap = teddyFurBump;
-    plush.bumpScale = 0.032;
-    plush.roughness = 0.98;
-    plush.metalness = 0;
-    plush.needsUpdate = true;
-    part.material = plush;
-  });
   if ((o.vehicleType || 'kart') === 'kart') { // huy hiệu mặt thú ở mũi xe
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -6472,27 +6428,10 @@ const dimWorld = rebuildWorldForMap;
 rebuildWorldForMap = id => {
   dimWorld(id);
   if (!scene) return;
-  scene.traverse(l => {
-    if (l.isHemisphereLight) {
-      l.color.set(0xfff7e9); l.groundColor.set(0x82917a); l.intensity = 0.68;
-    } else if (l.isDirectionalLight) {
-      l.color.set(0xffe8c9); l.intensity = 0.52;
-    }
-    const t = l.material;
-    if (l.isMesh && t && t.color && !t.userData.softColorGrade) {
-      t.userData.softColorGrade = true;
-      // Giảm nhẹ độ gắt, giữ màu phong phú và phân biệt rõ các khu vực.
-      t.color.offsetHSL(0, -0.035, -0.018);
-      if (t.isMeshStandardMaterial) { t.roughness = Math.max(t.roughness || 0, 0.72); t.metalness *= 0.55; }
-      t.needsUpdate = true;
-    }
-  });
-  if (renderer) {
-    // ACES nén vùng sáng gắt, giữ chi tiết ở bầu trời và mặt đường.
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.88;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-  }
+  scene.traverse(l => { if (l.isHemisphereLight) { l.color.set(0xffffff); l.groundColor.set(0xc9b7a0); l.intensity = 0.72; }
+    else if (l.isDirectionalLight) { l.color.set(0xfff1d6); l.intensity = 0.45; }
+    const t = l.material; if (l.isMesh && t && t.color && !t.userData.vivid) { t.userData.vivid = true; t.color.offsetHSL(0, 0.04, -0.02); t.needsUpdate = true; } });
+  if (renderer && renderer.toneMapping !== THREE.NoToneMapping) { renderer.toneMapping = THREE.NoToneMapping; scene.traverse(o => [].concat(o.material || []).forEach(m => m.needsUpdate = true)); }
 };
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
