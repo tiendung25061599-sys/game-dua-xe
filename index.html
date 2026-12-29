@@ -2448,35 +2448,43 @@
             } else if (charType === 'bunny') {
                 [-0.24, 0.24].forEach((ex, idx) => {
                     const ePivot = new THREE.Group();
-                    ePivot.position.set(ex, 0.48, -0.02);
-                    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.78, 12), driverSuitMat);
-                    ear.position.y = 0.36;
-                    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), driverSuitMat);
-                    tip.position.y = 0.75;
-                    const inner = new THREE.Mesh(roundBox(0.09, 0.56, 0.05), blushMat);
-                    inner.position.set(0, 0.36, 0.11);
-                    ePivot.add(ear, tip, inner);
-                    ePivot.rotation.z = idx === 0 ? 0.18 : -0.18;
-                    ePivot.rotation.x = -0.12;
+                    ePivot.position.set(ex, 0.5, -0.03);
+                    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.56, 12), driverSuitMat);
+                    ear.position.y = 0.34;
+                    const inner = new THREE.Mesh(roundBox(0.075, 0.42, 0.04), blushMat);
+                    inner.position.set(0, 0.3, 0.095);
+                    ePivot.add(ear, inner);
+                    ePivot.rotation.z = (idx === 0 ? 1 : -1) * 0.5; // tai cụp ra ngoài như icon
+                    ePivot.rotation.x = -0.22;
                     headGroup.add(ePivot);
                     earPivots.push(ePivot);
                 });
-                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), blushMat);
-                nose.position.set(0, -0.09, 0.55);
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), blushMat);
+                nose.position.set(0, -0.1, 0.56);
                 headGroup.add(nose);
             } else if (charType === 'cat') {
+                const patchMat = new THREE.MeshStandardMaterial({ color: 0xd98a3c, roughness: 0.68 });
                 [-0.36, 0.36].forEach((ex, idx) => {
                     const ePivot = new THREE.Group();
                     ePivot.position.set(ex, 0.44, 0.02);
-                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), driverSuitMat);
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.4, 10), idx === 0 ? patchMat : driverSuitMat);
                     ear.position.y = 0.16;
-                    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 10), blushMat);
-                    inner.position.set(0, 0.15, 0.08);
+                    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 10), blushMat);
+                    inner.position.set(0, 0.14, 0.08);
                     ePivot.add(ear, inner);
-                    ePivot.rotation.z = idx === 0 ? 0.28 : -0.28;
+                    ePivot.rotation.z = idx === 0 ? 0.3 : -0.3;
                     headGroup.add(ePivot);
                     earPivots.push(ePivot);
                 });
+                // đốm lông cam một bên mặt, giống mèo tam thể trong icon
+                const patch = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), patchMat);
+                patch.scale.set(0.72, 0.9, 0.55); patch.position.set(0.22, 0.2, 0.3);
+                headGroup.add(patch);
+                [-0.17, 0.17].forEach(x => { for (let k = -1; k <= 1; k += 2) {
+                    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 4), plushDarkMat);
+                    w.position.set(x * 1.7, -0.04 + k * 0.025, 0.42); w.rotation.z = Math.PI / 2; w.rotation.y = k * 0.18 * Math.sign(x);
+                    headGroup.add(w);
+                } });
                 const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), blushMat);
                 nose.position.set(0, -0.09, 0.55);
                 headGroup.add(nose);
@@ -3615,7 +3623,7 @@
                     racer.steerS = (racer.steerS || 0) + (steer - (racer.steerS || 0)) * Math.min(1, dt * (Math.abs(steer) > Math.abs(racer.steerS || 0) ? 11 : 16));
                     if (spinning) racer.steerS = 0;
                     if (racer.isLocal) {
-                        const want = inputState.drift && !spinning && racer.grounded !== false;
+                        const want = (inputState.drift || window.gpDrift) && !spinning && racer.grounded !== false;
                         const drifting = want && (racer.drift > 0 ? racer.speed > 28 : racer.speed > 36 && Math.abs(steer) > 0.3);
                         if (drifting) {
                             if (!(racer.drift > 0)) racer.driftDir = Math.sign(steer);
@@ -6401,11 +6409,19 @@ updateHudAndCamera = (dt, now) => {
 // ===== PHONG CÁCH HOẠT HÌNH DỄ THƯƠNG (theo icon của game) =====
 Object.assign(MAPS_CONFIG.river_jump, { skyColor: 0x8fd3ff, fogColor: 0xbfe6ff, grassColor: 0x6cbd4a });
 Object.assign(MAPS_CONFIG.sky_ramps, { skyColor: 0xffd9a8, fogColor: 0xffe6c4, grassColor: 0xf0a860 });
+function furTex() {
+  if (furTex.cache) return furTex.cache;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 420; i++) { const x = Math.random() * 128, y = Math.random() * 128, len = 3 + Math.random() * 5, v = Math.random() < 0.5 ? 150 : 95;
+    g.strokeStyle = `rgba(${v},${v},${v},0.3)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 2, y - len); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return furTex.cache = t;
+}
 const sandlessMesh = createCarMesh;
 createCarMesh = (color, o = {}) => {
   const car = sandlessMesh(color, o), u = car.userData;
   car.traverse(m => { const t = m.material; if (!m.isMesh || !t || !t.isMeshStandardMaterial || t.userData.cute) return;
-    t.userData.cute = true; t.bumpMap = null; t.envMap = null; t.roughness = 0.68; t.metalness = 0;
+    t.userData.cute = true; t.bumpMap = furTex(); t.bumpScale = 0.018; t.envMap = null; t.roughness = 0.68; t.metalness = 0;
     t.color.offsetHSL(0, 0.22, -0.02); t.emissive.copy(t.color).multiplyScalar(0.06); t.needsUpdate = true; }); // màu kẹo, bóng đổ mềm
   const flat = c => new THREE.MeshBasicMaterial({ color: c });
   const put = (p, geo, m, x, y, z) => { const n = new THREE.Mesh(geo, m); n.position.set(x, y, z); p.add(n); return n; };
@@ -6428,11 +6444,31 @@ const dimWorld = rebuildWorldForMap;
 rebuildWorldForMap = id => {
   dimWorld(id);
   if (!scene) return;
-  scene.traverse(l => { if (l.isHemisphereLight) { l.color.set(0xffffff); l.groundColor.set(0xc9b7a0); l.intensity = 0.72; }
-    else if (l.isDirectionalLight) { l.color.set(0xfff1d6); l.intensity = 0.45; }
+  scene.traverse(l => { if (l.isHemisphereLight) { l.color.set(0xffffff); l.groundColor.set(0xc9b7a0); l.intensity = 0.58; }
+    else if (l.isDirectionalLight) { l.color.set(0xfff1d6); l.intensity = 0.34; }
     const t = l.material; if (l.isMesh && t && t.color && !t.userData.vivid) { t.userData.vivid = true; t.color.offsetHSL(0, 0.04, -0.02); t.needsUpdate = true; } });
   if (renderer && renderer.toneMapping !== THREE.NoToneMapping) { renderer.toneMapping = THREE.NoToneMapping; scene.traverse(o => [].concat(o.material || []).forEach(m => m.needsUpdate = true)); }
 };
+// ===== TAY CẦM: cần trái để lái, RT dùng đồ, giữ X để drift =====
+(() => {
+  let rtDown = false, had = false;
+  const dz = v => { const d = 0.16; return Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d); };
+  function poll() {
+    requestAnimationFrame(poll);
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = list && [...list].find(p => p && p.connected);
+    if (!gp) { window.gpDrift = false; had = false; return; }
+    if (!had) { had = true; showToast('🎮 Tay cầm: cần trái lái • RT dùng đồ • X giữ để drift'); }
+    inputState.joyX = dz(gp.axes[0] || 0);
+    inputState.joyY = dz(gp.axes[1] || 0);
+    window.gpDrift = !!(gp.buttons[2] && gp.buttons[2].pressed); // X
+    const rt = gp.buttons[7] ? (gp.buttons[7].pressed || gp.buttons[7].value > 0.5) : false; // RT
+    if (rt && !rtDown && ['RACING', 'COUNTDOWN'].includes(gameState) && typeof useLocalItem === 'function') useLocalItem();
+    rtDown = rt;
+  }
+  addEventListener('gamepaddisconnected', () => { window.gpDrift = false; had = false; inputState.joyX = inputState.joyY = 0; });
+  poll();
+})();
 const panel = $('#main-menu .glass-panel');
 const left = document.createElement('div'); left.append(...panel.childNodes);
 const hub = document.createElement('div'); hub.className = 'hub';
@@ -6927,6 +6963,7 @@ body.chase #street-hud .result button{display:inline-block;margin:12px 6px 0}</s
   }, 300);
 })();
 </script>
+<style>canvas:not(#cover-cv){filter:brightness(.82)} /* độ sáng game: tăng .82 để sáng hơn */</style>
 </body>
 </html>
 <style>
