@@ -1465,7 +1465,7 @@
                 })();
             }
             // xanh -> cam -> tím theo thời gian giữ drift
-            const color = fixed || (rc.drift > 1.6 ? 0xc04dff : rc.drift > 0.8 ? 0xff7a1a : 0x4fd8ff);
+            const color = fixed || (rc.drift > 2.4 ? 0xc04dff : rc.drift > 1.5 ? 0xff7a1a : rc.drift > 0.7 ? 0x4fd8ff : 0xffffff);
             const fx = Math.sin(rc.yaw), fz = Math.cos(rc.yaw);
             [-1, 1].forEach(side => {
                 for (let k = 0; k < 2; k++) {
@@ -3628,10 +3628,12 @@
                         if (drifting) {
                             if (!(racer.drift > 0)) racer.driftDir = Math.sign(steer);
                             racer.drift = (racer.drift || 0) + dt;
-                            if (racer.speed > 56) racer.speed += (56 - racer.speed) * Math.min(1, dt * 4);
+                            const cap = racer.maxSpeed * 0.96; // drift gần như không mất tốc
+                            if (racer.boostTimer <= 0 && racer.speed > cap) racer.speed += (cap - racer.speed) * Math.min(1, dt * 3);
                             emitDrift(racer);
                         } else {
-                            if (racer.drift > 0.8) { racer.boostTimer = Math.max(racer.boostTimer, racer.drift > 1.6 ? 1.1 : 0.6); racer.boostSpeed = 92; }
+                            if (racer.drift > 0.7) { const tier = racer.drift > 2.4 ? 2 : racer.drift > 1.5 ? 1 : 0; // mini-turbo 3 cấp: xanh, cam, tím
+                                racer.boostTimer = Math.max(racer.boostTimer, [0.6, 1, 1.6][tier]); racer.boostSpeed = Math.max(racer.boostTimer > 0 ? racer.boostSpeed : 0, [90, 96, 102][tier]); }
                             racer.drift = 0;
                         }
                     }
@@ -3643,7 +3645,7 @@
                     if (racer.moveYaw === undefined || spinning) racer.moveYaw = racer.yaw;
                     let slip = Math.atan2(Math.sin(racer.yaw - racer.moveYaw), Math.cos(racer.yaw - racer.moveYaw));
                     if (Math.abs(slip) > 1.4) { racer.moveYaw = racer.yaw; slip = 0; }
-                    const grip = !racer.isLocal ? 16 : racer.drift > 0 ? 3.6 : racer.grounded === false ? 4 : 14 - 7 * Math.min(1, Math.abs(racer.speed) / 90);
+                    const grip = !racer.isLocal ? 16 : racer.drift > 0 ? 4.2 : racer.grounded === false ? 4 : 18 - 6 * Math.min(1, Math.abs(racer.speed) / 90);
                     racer.moveYaw += slip * Math.min(1, dt * grip);
                     racer.slip = slip;
                     if (Math.abs(slip) > 0.16 && racer.speed > 30) racer.speed -= Math.abs(slip) * 5 * dt; // mất bám thì hụt tốc
@@ -3905,7 +3907,7 @@
                         ud.armGroups.forEach((arm, i) => {
                             arm.rotation.x = cheer ? -1.9 + Math.sin(t * 16 + i * 3) * 0.3 : (i ? 1 : -1) * st * 0.3;
                         });
-                        if (ud.wheelMesh) ud.wheelMesh.rotation.z = st * 0.9;
+                        if (ud.wheelMesh) ud.wheelMesh.rotation.z = -st * 0.9;
                         if (ud.legGroups) ud.legGroups.forEach((leg, i) => { // 0: phanh, 1: ga
                             const press = i ? (gas >= -0.05 && Math.abs(racer.speed) > 1) : gas < -0.3;
                             leg.rotation.x += ((press ? 0.14 + Math.sin(t * 20) * 0.02 : -0.04) - leg.rotation.x) * Math.min(1, dt * 12);
@@ -3918,10 +3920,10 @@
                         const accel = (racer.speed - (racer.prevSpeed ?? racer.speed)) / Math.max(dt, 0.001);
                         racer.prevYaw = racer.yaw; racer.prevSpeed = racer.speed;
                         const k = Math.min(1, dt * 12);
-                        racer.steerVis = (racer.steerVis || 0) + (Math.max(-1, Math.min(1, turn / Math.max(dt, 0.001) / 2)) - (racer.steerVis || 0)) * k;
+                        racer.steerVis = (racer.steerVis || 0) + ((racer.isLocal ? (racer.steerS || 0) : Math.max(-1, Math.min(1, turn / Math.max(dt, 0.001) / 2))) - (racer.steerVis || 0)) * k; // xe mình: tay lái theo đúng nút bấm, kể cả khi cạ tường
                         racer.gasVis = (racer.gasVis || 0) + ((racer.speed > 4 && accel > -8 ? 1 : 0) - (racer.gasVis || 0)) * k;
                         ud.rig(racer.steerVis, racer.gasVis, accel < -15 ? 1 : 0, racer.finished, nowSec);
-                        ud.driverGroup.rotation.z = racer.steerVis * 0.13;
+                        ud.driverGroup.rotation.z = -racer.steerVis * (ud.fps ? 0.04 : 0.13); // nghiêng người VÀO cua
                     }
 
                     if (racer.isLocal && currentMode === 'MULTIPLAYER' && (racer.finished || Math.random() < 0.45)) {
@@ -3994,14 +3996,14 @@
             if (camera && window.THREE) {
                 const fwdX = Math.sin(local.yaw);
                 const fwdZ = Math.cos(local.yaw);
-                const camDist = local.boostTimer > 0 ? 11.4 : 10.2;
+                const camDist = local.boostTimer > 0 ? 9.4 : 8.2;
                 const desiredCamX = local.pos.x - fwdX * camDist;
                 const desiredCamZ = local.pos.z - fwdZ * camDist;
-                const desiredCamY = local.pos.y + (local.boostTimer > 0 ? 5.6 : 5.1);
+                const desiredCamY = local.pos.y + (local.boostTimer > 0 ? 3.9 : 3.7);
 
                 smoothCamY += (desiredCamY - smoothCamY) * Math.min(1, dt * 8.5);
-                camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 9.5);
-                camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 9.5);
+                camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 15);
+                camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 15);
                 camera.position.y = smoothCamY;
 
                 let shakeX = 0;
@@ -4990,14 +4992,14 @@ function addRig(u, o) {
     }
   }
   u.rig = (steer, gas, brake, cheer, t) => {
-    const lift = u.fps ? 0.22 : 0, push = u.fps ? 0.1 : 0;
-    if (grip) { grip.position.set(0, (barType ? (tri ? 0.5 : 0.3) : 0.17) + lift, (barType ? (tri ? 0.98 : 0.92) : 0.66) + push); if (barType) grip.rotation.y = steer * 0.36; else grip.rotation.z = steer * 0.9; }
+    const lift = u.fps ? (barType ? 0.24 : 0.38) : 0, push = u.fps ? 0.1 : 0;
+    if (grip) { grip.position.set(0, (barType ? (tri ? 0.5 : 0.3) : 0.17) + lift, (barType ? (tri ? 0.98 : 0.92) : 0.66) + push); if (barType) grip.rotation.y = steer * 0.36; else grip.rotation.z = -steer * 0.9; }
     if (u.wheelRim) u.wheelRim.position.set(0, 1.06 + lift, 0.42 + push);
     [-1, 1].forEach((x, i) => {
       const sh = V(x * 0.36, 0.42, 0.02);
       // tay bám theo vành vô lăng khi bẻ lái
       let hand = moto ? V(x * 0.42, 0.3, 0.92 - x * steer * 0.16) : tri ? V(x * 0.52, 0.5, 0.98 - x * steer * 0.18)
-        : V(x * 0.27 * Math.cos(steer * 0.9), 0.17 + x * 0.27 * Math.sin(steer * 0.9), 0.64);
+        : V(x * 0.27 * Math.cos(steer * 0.9), 0.17 - x * 0.27 * Math.sin(steer * 0.9), 0.64);
       if (u.fps) { hand.y += lift; hand.z += push; }
       if (cheer && i === 1) hand = V(0.62 + Math.sin(t * 14) * 0.1, 1.15, 0.1);
       const elbow = sh.clone().lerp(hand, 0.5).add(V(x * 0.17, -0.1, 0));
@@ -5439,7 +5441,7 @@ updateLuckyBlocksAndRacers = (dt, now) => {
     u.act = r.act;
     u.phase = (u.phase || 0) + r.speed * dt * (r.act && /burst|warudo/.test(r.act.id) ? 0.55 : 0.22);
     if (u.crank) u.crank.rotation.x = u.phase;
-    if (u.wheelRim) u.wheelRim.rotation.z = (r.steerVis || 0) * 1.3;
+    if (u.wheelRim) u.wheelRim.rotation.z = -(r.steerVis || 0) * 0.9;
     (u.pedals || []).forEach((p, i) => p.rotation.x = 0.5 + (i ? r.gasVis || 0 : 0) * 0.45);
     if (type === 'moto' && !street) r.mesh.rotation.z = -(r.steerVis || 0) * 0.3; // nghiêng khi cua
     u.driverGroup.rotation.x = r.act && /burst|warudo/.test(r.act.id) ? 0.3 : 0;
@@ -6091,8 +6093,13 @@ updateHudAndCamera = (dt, now) => {
   still(dt, now);
   const me = racers.find(r => r.isLocal);
   if (fps && me && ['RACING', 'COUNTDOWN'].includes(gameState)) {
-    if (camera.fov !== 72) { camera.fov = fov = 72; camera.updateProjectionMatrix(); }
-    const l = $('#speed-lines'); if (l) l.style.opacity = '0';
+    const v = Math.abs(me.speed), boost = me.boostTimer > 0, k = Math.min(1, v / 72); // góc 1: mở góc nhìn theo tốc độ
+    fov += (68 + k * k * 22 + (boost ? 14 : 0) - fov) * Math.min(1, dt * 5);
+    camera.fov = fov; camera.updateProjectionMatrix();
+    const buzz = me.spinOutTimer > 0 ? 0.12 : boost ? 0.035 : k > 0.75 ? 0.012 : 0;
+    held.copy(camera.position); moved = true;
+    camera.translateX((Math.random() - 0.5) * buzz); camera.translateY((Math.random() - 0.5) * buzz);
+    const l = $('#speed-lines'); if (l) l.style.opacity = boost ? '1' : k > 0.6 ? String((k - 0.6) * 1.4) : '0';
     kick = shake = 0; was = {}; return;
   }
   if (!me || gameState !== 'RACING') {
@@ -6105,7 +6112,7 @@ updateHudAndCamera = (dt, now) => {
   if (was.air && !air) shake = 0.45;                             // đáp đất
   if (was.drift > 0.8 && !(me.drift > 0)) kick = 0.7;            // thả drift
   was = { boost, hit, air, drift: me.drift };
-  let want = 54 + Math.min(1, v / 72) * 20;                      // càng nhanh càng rộng
+  let want = 58 + Math.min(1, v / 72) * 24;                      // càng nhanh càng rộng
   if (boost) want += 18;
   if (me.drift > 0) want -= 6;                                   // drift: ôm sát xe
   if (air) want += 8;
@@ -6222,7 +6229,9 @@ for (const [id, t] of Object.entries(THEMED)) {
 function paint(draw, ry) { const c = document.createElement('canvas'); c.width = c.height = 256; draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.y = ry; return t; }
 function speckle(g, base, dots, n = 900, size = 3) { g.fillStyle = base; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < n; i++) { g.fillStyle = dots[i % dots.length]; g.fillRect(Math.random() * 256, Math.random() * 256, size, size); } }
+  g.globalAlpha = 0.28; // vết nặn tay mềm
+  for (let i = 0; i < n / 7; i++) { g.fillStyle = dots[i % dots.length]; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 5 + Math.random() * 12, 3 + Math.random() * 7, Math.random() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1; }
 const ROADS = {
   river_jump: g => { speckle(g, '#a98a62', ['#8f7350', '#c0a57c', '#7d6a4c']); g.fillStyle = '#6f573b66'; g.fillRect(52, 0, 38, 256); g.fillRect(166, 0, 38, 256); },
   sky_ramps: g => { speckle(g, '#c98a54', ['#b37645', '#dba66e', '#9d6238']); g.fillStyle = '#8a532c66'; g.fillRect(52, 0, 38, 256); g.fillRect(166, 0, 38, 256); },
@@ -6813,6 +6822,116 @@ addEventListener('DOMContentLoaded', () => {
   applyPrefs();
   resume();
 });
+
+// ===== LEN ĐAN CHO NHÂN VẬT =====
+function knitTex() {
+  if (knitTex.cache) return knitTex.cache;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#a4a4a4'; g.fillRect(0, 0, 256, 256); // rãnh giữa các mũi len
+  const w = 32, h = 24;
+  for (let y = -h; y < 256 + h; y += h) for (let x = 0; x < 256; x += w) [-1, 1].forEach(s => { // mỗi mũi là 2 sợi chụm thành chữ V
+    const cx = x + w / 2 + s * 7.5, cy = y + h / 2;
+    g.save(); g.translate(cx, cy); g.rotate(-s * 0.55);
+    const gr = g.createLinearGradient(-8, 0, 8, 0); gr.addColorStop(0, '#c4c4c4'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(1, '#cacaca');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 7.4, 17, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(120,120,120,.35)'; g.lineWidth = 1; [-2.5, 2].forEach(o => { g.beginPath(); g.moveTo(o, -13); g.lineTo(o, 13); g.stroke(); });
+    g.restore(); });
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2.4); t.anisotropy = 4; return knitTex.cache = t;
+}
+function woolly(src) { // bản len của một chất liệu; viền sáng giả lông tơi
+  const m = src.clone(); m.userData = { cute: true, vivid: true, knit: true };
+  m.map = m.bumpMap = knitTex(); m.bumpScale = 0.05; m.roughness = 1; m.metalness = 0; m.emissive.copy(m.color).multiplyScalar(0.12);
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+    '#include <dithering_fragment>\n float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.5); gl_FragColor.rgb += (diffuse * 0.5 + 0.12) * rim;'); };
+  m.customProgramCacheKey = () => 'wool';
+  return m;
+}
+const smoothCar = createCarMesh;
+createCarMesh = (color, o) => {
+  const car = smoothCar(color, o), d = car.userData.driverGroup, done = new Map();
+  if (d) d.traverse(n => { const m = n.material; if (!n.isMesh || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent) return;
+    if (m.color.r + m.color.g + m.color.b < 0.45) { m.roughness = 0.15; return; } // mắt, mũi: hạt cườm bóng
+    if (!done.has(m)) done.set(m, woolly(m));
+    n.material = done.get(m); });
+  return car;
+};
+// ===== MAP ĐẤT SÉT =====
+function clayify(m) {
+  if (!m.isMeshStandardMaterial || m.userData.clay || m.userData.knit) return;
+  m.userData.clay = true; m.roughness = 0.72; m.metalness = 0; m.bumpMap = null;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vClay;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n vec4 cw = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n cw = instanceMatrix * cw;\n #endif\n vClay = (modelMatrix * cw).xyz;');
+    sh.fragmentShader = `varying vec3 vClay;
+      float ch(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+      float cn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      ` + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.9 + 0.2 * cn(vClay * 0.45);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float h = (cn(vClay * 1.1) * 0.22 + cn(vClay * 3.7) * 0.05) * (1.0 - smoothstep(30.0, 90.0, length(vViewPosition)));
+          vec3 qx = dFdx(-vViewPosition), qy = dFdy(-vViewPosition), r1 = cross(qy, normal), r2 = cross(normal, qx); float det = dot(qx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
+  };
+  m.customProgramCacheKey = () => 'clay'; m.needsUpdate = true;
+}
+const neatProps = buildSceneryProps; // cây, đá, mây méo nhẹ như nặn tay
+buildSceneryProps = cfg => {
+  const before = new Set(worldGroup.children); neatProps(cfg);
+  const done = new Set();
+  worldGroup.children.filter(c => !before.has(c)).forEach(c => c.traverse(n => {
+    const g = n.isMesh && !n.isInstancedMesh && n.geometry; if (!g || done.has(g) || !/Sphere|Cylinder|Cone|Dodecahedron/.test(g.type)) return;
+    done.add(g); g.computeBoundingSphere(); const r = g.boundingSphere.radius, p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 5 / r;
+      const k = 1 + 0.07 * Math.sin(x * f + 1.7) * Math.sin(y * f * 1.3 + 0.4) + 0.05 * Math.sin(z * f * 1.7 + x * f);
+      p.setXYZ(i, x * k, y * k, z * k); }
+    p.needsUpdate = true; g.computeVertexNormals();
+  }));
+};
+const dullWorld = rebuildWorldForMap;
+rebuildWorldForMap = id => {
+  dullWorld(id);
+  if (!scene || !worldGroup) return;
+  // cọc màu hai bên đường: có vật lướt qua thì mới thấy tốc độ
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.36, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0xffffff }), 360);
+  const at = new THREE.Object3D(), tint = [new THREE.Color(0xff5a4d), new THREE.Color(0xfff1d6)]; let n = 0;
+  for (let i = 0; i < 180; i++) { const s = getTrackSampleAtT(i / 180); if (s.rampInfo && s.rampInfo.isAirGap) continue;
+    [-1, 1].forEach(side => { at.position.copy(s.pt).addScaledVector(s.right, side * (ROAD_WIDTH / 2 + 1.7)); at.position.y += 0.7; at.updateMatrix();
+      post.setMatrixAt(n, at.matrix); post.setColorAt(n, tint[i % 2]); n++; }); }
+  post.count = n; post.frustumCulled = false; worldGroup.add(post);
+  worldGroup.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(clayify); });
+  scene.traverse(l => { if (l.isHemisphereLight) l.intensity = 0.56; else if (l.isDirectionalLight) l.intensity = 0.52; });
+};
+// ===== LỐI CHƠI KIỂU KART: xuất phát thần tốc, nhún drift, núp gió, nhào lộn =====
+let gasAt = null, wasState = '', wasDrift = false;
+const kartStep = updateLuckyBlocksAndRacers;
+updateLuckyBlocksAndRacers = (dt, now) => {
+  kartStep(dt, now);
+  const me = racers.find(r => r.isLocal); if (!me || !me.mesh) return;
+  const go = (t, sp, msg) => { me.boostTimer = Math.max(me.boostTimer, t); me.boostSpeed = Math.max(me.boostSpeed, sp); if (msg) showToast(msg, 1200); };
+  if (gameState === 'COUNTDOWN') { if (!inputState.up) gasAt = null; else if (gasAt === null) gasAt = countdownRemaining; }
+  if (gameState === 'RACING' && wasState === 'COUNTDOWN' && inputState.up && gasAt !== null && gasAt > 0.6 && gasAt <= 2.1) { me.speed = 40; go(1.2, 96, '🚀 Xuất phát thần tốc!'); }
+  wasState = gameState;
+  if (gameState !== 'RACING') return;
+  const press = inputState.drift && !wasDrift, ground = me.grounded !== false; wasDrift = inputState.drift;
+  if (press && ground && me.speed > 15) me.hop = 0.24;
+  if (press && !ground) me.trick = true; // bấm drift khi đang bay
+  if (me.trick && ground) { me.trick = false; go(0.9, 94, '🤸 Nhào lộn + tăng tốc!'); }
+  const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
+  const behind = me.speed > 50 && racers.some(r => { if (r === me) return false; const x = r.pos.x - me.pos.x, z = r.pos.z - me.pos.z, f = x * fx + z * fz; return f > 3 && f < 18 && Math.abs(x * fz - z * fx) < 2.4; });
+  me.draft = behind ? (me.draft || 0) + dt : 0;
+  if (me.draft > 1.3) { me.draft = 0; go(1, 94, '💨 Núp gió!'); }
+  me.hop = Math.max(0, (me.hop || 0) - dt);
+  me.mesh.position.y += Math.sin(me.hop / 0.24 * Math.PI) * 0.55;
+  me.slide = (me.slide || 0) + ((me.drift > 0 && !me.mesh.userData.fps ? me.driftDir * 0.32 : 0) - (me.slide || 0)) * Math.min(1, dt * 9);
+  me.mesh.rotation.y = me.yaw + me.slide; // đuôi xe văng ra khi drift
+};
+const tiltCam = updateHudAndCamera;
+updateHudAndCamera = (dt, now) => {
+  tiltCam(dt, now);
+  racers.forEach(r => { const u = r.isLocal && r.mesh && r.mesh.userData; if (u && u.fps) u.chassisGroup.rotation.z = 0; }); // góc 1: tay lái không bị nghiêng theo thân
+};
 })();
 </script>
 <style>
