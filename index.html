@@ -14,6 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -402,16 +403,6 @@
                         <select id="garage-vehicle-select" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-900">
                             <option value="kart">Xe Đua 4 Bánh</option>
                             <option value="moto">Skin Xe Máy (Moto)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="garage-exhaust-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">
-                            Kiểu 2 hàng bô 2 bên
-                        </label>
-                        <select id="garage-exhaust-select" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-900">
-                            <option value="twin_sport">Bô Đôi Thể Thao (2 ống/bên)</option>
-                            <option value="slash_gt">Bô Vát Siêu Xe (2 ống vát/bên)</option>
-                            <option value="monster_cannon">Bô Nòng Lớn (2 nòng to/bên)</option>
                         </select>
                     </div>
                 </div>
@@ -892,8 +883,6 @@
             if (wingSel) wingSel.value = playerProfile.wingStyle || 'gt';
             const vehSel = document.getElementById('garage-vehicle-select');
             if (vehSel) vehSel.value = playerProfile.vehicleType || 'kart';
-            const exhSel = document.getElementById('garage-exhaust-select');
-            if (exhSel) exhSel.value = playerProfile.exhaustStyle || 'twin_sport';
             const charSel = document.getElementById('garage-character-select');
             if (charSel) {
                 charSel.value = [...charSel.options].some(o => o.value === playerProfile.characterType) ? playerProfile.characterType : 'bear';
@@ -2177,7 +2166,7 @@
             const hatStyle = 'none';
             const accStyle = 'none';
             const wingStyle = opts.wingStyle || 'gt';
-            const exhaustStyle = opts.exhaustStyle || 'twin_sport';
+            const exhaustStyle = 'twin_sport';
 
             const bodyMat = new THREE.MeshStandardMaterial({
                 color: colorNum,
@@ -3550,7 +3539,7 @@
                         racer.boostTimer = Math.max(0, racer.boostTimer - dt);
                     }
 
-                    if (scene && window.THREE && Math.abs(racer.speed) > 8) {
+                    if (scene && window.THREE && Math.abs(racer.speed) > 8 && !(ud && ud.glb)) {
                         const emitChance = racer.boostTimer > 0 ? 0.78 : 0.36;
                         if (Math.random() < emitChance) {
                             const rightX = Math.cos(racer.yaw);
@@ -4184,14 +4173,6 @@
             if (vehSelect) {
                 vehSelect.addEventListener('change', () => {
                     playerProfile.vehicleType = vehSelect.value;
-                    refreshGaragePreview();
-                });
-            }
-
-            const exhSelect = document.getElementById('garage-exhaust-select');
-            if (exhSelect) {
-                exhSelect.addEventListener('change', () => {
-                    playerProfile.exhaustStyle = exhSelect.value;
                     refreshGaragePreview();
                 });
             }
@@ -5001,6 +4982,7 @@ function addRig(u, o) {
       let hand = moto ? V(x * 0.42, 0.3, 0.92 - x * steer * 0.16) : tri ? V(x * 0.52, 0.5, 0.98 - x * steer * 0.18)
         : V(x * 0.27 * Math.cos(steer * 0.9), 0.17 - x * 0.27 * Math.sin(steer * 0.9), 0.64);
       if (u.fps) { hand.y += lift; hand.z += push; }
+      if (u.steerAt) hand = u.steerAt(x, steer); // tay nắm đúng vô lăng của Xe.glb
       if (cheer && i === 1) hand = V(0.62 + Math.sin(t * 14) * 0.1, 1.15, 0.1);
       const elbow = sh.clone().lerp(hand, 0.5).add(V(x * 0.17, -0.1, 0));
       place(arms[i][0], sh, elbow); place(arms[i][1], elbow, hand);
@@ -6074,7 +6056,7 @@ updateLuckyBlocksAndRacers = (dt, now) => {
     if (u.shadow) { const w = r.wheelie || 0; u.shadow.visible = r.grounded !== false && r.mesh.visible; u.shadow.rotation.x = w; u.shadow.position.y = 0.06 - w * 1.3; }
     if (!run || !r.mesh.visible) return;
     if (r.boostTimer > 0) { if (r.isLocal) boosting = true;
-      [-0.6, 0.6].forEach(side => { puff(back(side, 1.0), 0xff7a1a, 1.1, -sx * 8, 0.5, -cz * 8, 0.22, true); puff(back(side, 1.0, 1.8), 0xfff2a0, 0.6, -sx * 4, 0, -cz * 4, 0.14, true); }); }
+      if (!u.glb) [-0.6, 0.6].forEach(side => { puff(back(side, 1.0), 0xff7a1a, 1.1, -sx * 8, 0.5, -cz * 8, 0.22, true); puff(back(side, 1.0, 1.8), 0xfff2a0, 0.6, -sx * 4, 0, -cz * 4, 0.14, true); }); }
     if (r.drift > 0) { [-1.15, 1.15].forEach(side => { const p = back(side, 0.3, 1.25); skid(p.x, r.pos.y, p.z, r.yaw); if (Math.random() < 0.4) puff(p, 0xd9dee6, 1.1, -sx * 2, 1.6, -cz * 2, 0.55); }); }
     else if (v > 25 && Math.random() < dt * 9) puff(back((Math.random() - 0.5) * 2, 0.35), currentMapId === 'sky_ramps' ? 0xd9a071 : 0xc9bfae, 0.8, -sx * 2, 1, -cz * 2, 0.5);
     if (u.wasUp && r.grounded !== false) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; puff(back(0, 0.3, 0), 0xe8dfcf, 1.3, Math.cos(a) * 7, 1, Math.sin(a) * 7, 0.45); }
@@ -6931,6 +6913,122 @@ const tiltCam = updateHudAndCamera;
 updateHudAndCamera = (dt, now) => {
   tiltCam(dt, now);
   racers.forEach(r => { const u = r.isLocal && r.mesh && r.mesh.userData; if (u && u.fps) u.chassisGroup.rotation.z = 0; }); // góc 1: tay lái không bị nghiêng theo thân
+};
+
+// ===== XE KART TỪ Xe.glb: tách bánh + vô lăng, nhún, bô khói lửa =====
+const KS = 2.6, KY = 0.852, KZ = 0.25; // phóng to và đặt bánh chạm đất
+const kPos = (x, y, z) => new THREE.Vector3(x * KS, y * KS + KY, z * KS + KZ);
+const WHEELS = [[-0.49, -0.172, 0.448, true], [0.49, -0.172, 0.448, true], [-0.49, -0.172, -0.765, false], [0.49, -0.172, -0.765, false]];
+const SW = { c: [0, 0.21, 0.13], n: new THREE.Vector3(0, 0.74, -0.68).normalize(), up: new THREE.Vector3(0, 0.68, 0.74).normalize() };
+let kart = null; const waiting = [];
+function splitKart(mesh) { // Xe.glb là một khối liền: cắt theo vị trí từng tam giác
+  const src = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry, P = src.attributes.position;
+  const parts = Array.from({ length: 6 }, () => []), c = new THREE.Vector3(), q = new THREE.Vector3(), sc = new THREE.Vector3(...SW.c);
+  for (let i = 0; i < P.count; i += 3) {
+    c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(q.fromBufferAttribute(P, i + k)); c.divideScalar(3);
+    let at = 0; // 0 thân, 1-4 bánh, 5 vô lăng
+    WHEELS.forEach((w, n) => { if (c.x * w[0] > 0 && Math.abs(c.x) > 0.405 && Math.hypot(c.y - w[1], c.z - w[2]) < 0.165) at = n + 1; });
+    const d = q.copy(c).sub(sc), h = d.dot(SW.n);
+    if (!at && Math.abs(h) < 0.035 && d.addScaledVector(SW.n, -h).length() < 0.195) at = 5;
+    parts[at].push(i, i + 1, i + 2);
+  }
+  return parts.map((list, n) => { const g = new THREE.BufferGeometry();
+    ['position', 'normal', 'uv'].forEach(name => { const a = src.attributes[name], out = new Float32Array(list.length * a.itemSize);
+      list.forEach((v, i) => { for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.array[v * a.itemSize + k]; });
+      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize)); });
+    const o = n === 0 ? [0, 0, 0] : n === 5 ? SW.c : WHEELS[n - 1]; g.translate(-o[0], -o[1], -o[2]); g.scale(KS, KS, KS); return g; });
+}
+function kartPaint(src, color) { // giữ vân gốc, chỉ đổi phần sơn đỏ sang màu người chơi
+  const m = src.clone(); m.metalness = 0; m.roughness = 0.5; m.metalnessMap = m.roughnessMap = null; m.userData = { cute: true, vivid: true };
+  const tint = new THREE.Color(color);
+  m.onBeforeCompile = sh => { sh.uniforms.paint = { value: tint }; sh.fragmentShader = 'uniform vec3 paint;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    '#include <map_fragment>\n float red = smoothstep(0.12, 0.3, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, paint * (0.35 + 0.75 * diffuseColor.r), red);'); };
+  m.customProgramCacheKey = () => 'kartpaint';
+  return m;
+}
+function pipeAndFlame(side) { // miệng bô crôm loe, lòng nung đỏ, 3 lớp lửa
+  const g = new THREE.Group(); g.position.copy(kPos(side * 0.235, 0.036, -0.93));
+  const put = (geo, m, z) => { const o = new THREE.Mesh(geo.rotateX(Math.PI / 2), m); o.position.z = z; g.add(o); return o; };
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xe8edf5, emissive: 0x39404d, roughness: 0.25, metalness: 0.6, side: THREE.DoubleSide });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.6 });
+  put(new THREE.CylinderGeometry(0.12, 0.18, 0.55, 20, 1, true), chrome, -0.28);
+  [-0.05, -0.22].forEach(z => put(new THREE.CylinderGeometry(0.145, 0.145, 0.06, 20), dark, z));
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 10, 24), chrome); lip.position.z = -0.56; g.add(lip);
+  const heat = new THREE.MeshBasicMaterial({ color: 0x551100 }); put(new THREE.CircleGeometry(0.155, 20).rotateX(-Math.PI / 2), heat, -0.5).rotation.y = Math.PI;
+  const flames = [[0.15, 1.3, 0xff4a0a, 0.6], [0.105, 0.9, 0xffb020, 0.7], [0.055, 0.55, 0xcfe8ff, 0.9]].map(([r, len, col, op]) => {
+    const geo = new THREE.ConeGeometry(r, len, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -len / 2); // gốc lửa nằm ở miệng bô
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.z = -0.55; m.visible = false; g.add(m); return m; });
+  return { g, heat, flames };
+}
+function installKart(car, color) {
+  const u = car.userData, body = u.chassisGroup;
+  car.children.slice().forEach(c => { if (c !== body && c !== u.shadow) car.remove(c); });
+  body.children.forEach(c => { if (c !== u.driverGroup) c.visible = false; });
+  const mat = kartPaint(kart.material, color);
+  const shell = new THREE.Mesh(kart.parts[0], mat); shell.position.copy(kPos(0, 0, 0)); body.add(shell);
+  u.spinWheels.length = 0; u.frontSteerPivots.length = 0;
+  WHEELS.forEach((w, n) => { const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.copy(kPos(w[0], w[1], w[2]));
+    spin.add(new THREE.Mesh(kart.parts[n + 1], mat)); pivot.add(spin); car.add(pivot); u.spinWheels.push(spin); if (w[3]) u.frontSteerPivots.push(pivot); });
+  const wheel = new THREE.Mesh(kart.parts[5], mat), hub = kPos(...SW.c); wheel.position.copy(hub); body.add(wheel);
+  u.wheelRim = null; u.glb = { wheel, pipes: [pipeAndFlame(-1), pipeAndFlame(1)] }; u.glb.pipes.forEach(p => body.add(p.g));
+  u.driverGroup.position.set(0, 0.86, -0.38);
+  u.steerAt = (x, steer) => { const a = steer * 0.9, r = 0.16 * KS; // tay trái hạ xuống khi bẻ trái
+    return hub.clone().sub(u.driverGroup.position).add(new THREE.Vector3(x * r * Math.cos(a), 0, 0)).addScaledVector(SW.up, -x * r * Math.sin(a)); };
+  if (u.rig) u.rig(0, 0, 0, false, 0);
+}
+const boxKart = createCarMesh;
+createCarMesh = (color, o = {}) => {
+  const car = boxKart(color, o);
+  if ((o.vehicleType || 'kart') === 'kart') { if (kart) installKart(car, color); else waiting.push([car, color]); }
+  return car;
+};
+if (THREE.GLTFLoader) new THREE.GLTFLoader().load('Xe.glb', file => {
+  let mesh = null; file.scene.traverse(m => { if (m.isMesh && !mesh) mesh = m; });
+  if (!mesh) return;
+  const m = mesh.material; if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
+  kart = { parts: splitKart(mesh), material: m };
+  waiting.splice(0).forEach(([car, color]) => installKart(car, color));
+}, undefined, () => showToast('Chưa tải được Xe.glb, dùng xe cũ', 3000));
+// khói lửa, xoay vô lăng, nhún giảm xóc
+const smoothKart = updateHudAndCamera;
+updateHudAndCamera = (dt, now) => {
+  smoothKart(dt, now);
+  const t = performance.now() / 1000, racing = gameState === 'RACING', step = Math.min(dt, 0.05);
+  racers.forEach((r, n) => {
+    const u = r.mesh && r.mesh.userData, k = u && u.glb; if (!k) return;
+    const steer = r.steerVis || 0, v = Math.abs(r.speed), boost = r.boostTimer > 0, gas = r.isLocal ? inputState.up : racing && !r.finished;
+    k.wheel.quaternion.setFromAxisAngle(SW.n, steer * 1.3);
+    // lò xo giảm xóc: giật khi tiếp đất, vọt ga, đâm xe, nhún drift
+    const air = r.grounded === false, hit = r.spinOutTimer > 0, dv = v - (k.v || 0);
+    let kick = 0; if (k.air && !air) kick -= 2.6; if (boost && !k.boost) kick += 1.6; if (hit && !k.hit) kick += 2; if (r.hop > 0.2 && !(k.hop > 0.2)) kick -= 1.4; if (dv < -6) kick -= 1.2;
+    k.vy = (k.vy || 0) + kick + (-170 * (k.y || 0) - 13 * (k.vy || 0)) * step; k.y = (k.y || 0) + k.vy * step;
+    k.y = Math.max(-0.16, Math.min(0.2, k.y)); k.air = air; k.boost = boost; k.hit = hit; k.hop = r.hop; k.v = v;
+    const idle = Math.sin(t * 38 + n) * 0.006, bumps = Math.sin(t * 23 + n * 2) * 0.016 * Math.min(1, v / 50);
+    u.chassisGroup.position.y = k.y + idle + (air ? 0 : bumps);
+    k.pitch = (k.pitch || 0) + ((boost ? -0.06 : racing && dv < -0.4 ? 0.035 : 0) - (k.pitch || 0)) * Math.min(1, step * 7);
+    u.chassisGroup.rotation.x = u.fps ? k.pitch * 0.3 : k.pitch; // đầu xe nhấc khi vọt, chúi khi phanh
+    // ống bô + lửa
+    const pop = k.gas && !gas && v > 30; if (pop) k.pop = 0.18; k.gas = gas; k.pop = Math.max(0, (k.pop || 0) - step);
+    const power = boost ? 1 : k.pop > 0 ? 0.6 : gas ? 0.22 : 0, blue = boost && r.boostSpeed >= 96;
+    k.pipes.forEach((p, i) => {
+      p.heat.color.setHex(power > 0.5 ? 0xffa030 : power > 0 ? 0xc43c08 : 0x551100);
+      p.g.position.x = kPos((i ? 1 : -1) * 0.235, 0, 0).x + Math.sin(t * 61 + i) * 0.008;
+      p.flames.forEach((f, j) => { f.visible = power > 0 && Math.random() < (boost ? 1 : 0.85);
+        const flick = 0.75 + Math.random() * 0.5, w = 0.55 + power * 0.65; f.scale.set(w * flick, w * flick, (0.2 + power * 1.1) * flick);
+        if (j < 2) f.material.color.setHex(blue ? [0x2a62ff, 0x58d0ff][j] : [0xff4a0a, 0xffb020][j]); });
+    });
+    if (!r.mesh.visible) return;
+    r.mesh.updateMatrixWorld();
+    const sx = Math.sin(r.yaw), cz = Math.cos(r.yaw);
+    k.pipes.forEach(p => {
+      const out = () => p.g.localToWorld(new THREE.Vector3(0, 0, -0.75));
+      if (boost) { if (Math.random() < step * 30) puff(out(), blue ? 0x58d0ff : 0xff7a1a, 0.55, sx * (v - 12), 0.6, cz * (v - 12), 0.18, true);
+        if (Math.random() < step * 14) puff(out(), 0xffe066, 0.16, sx * (v - 20) + Math.random() * 6 - 3, 2 + Math.random() * 3, cz * (v - 20) + Math.random() * 6 - 3, 0.35, true); }
+      if (k.pop > 0.15) puff(out(), 0xffa020, 1.2, sx * v * 0.8, 0.3, cz * v * 0.8, 0.12, true); // nổ bô khi nhả ga
+      if (Math.random() < step * (gas ? 11 : 4)) puff(out(), gas && v < 25 ? 0x4a4e58 : 0x9aa0ac, gas ? 0.5 : 0.3, sx * (v * 0.7 - 3), 1.1, cz * (v * 0.7 - 3), 0.5);
+    });
+  });
 };
 })();
 </script>
